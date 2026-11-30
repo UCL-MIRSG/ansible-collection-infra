@@ -54,12 +54,8 @@
     insertafter: EOF
   notify: Restart autofs
 
-- name: Noop to restart autofs
-  tags: restart
-  ansible.builtin.debug:
-    msg: trigger autofs restart
-  notify: Restart autofs
-  changed_when: false
+- name: Restart autofs
+  ansible.builtin.meta: flush_handlers
 
 - name: Ensure autofs service is running
   ansible.builtin.service:
