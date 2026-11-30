@@ -61,6 +61,9 @@ postgresql_create_database: true
 postgresql_databases:
   - "{{ postgresql_database }}"
 
+# pg_hba.conf authentication method for postgresql_databases clients
+postgresql_auth_method: md5
+
 # Require clients to present a certificate (clientcert=verify-ca) when using SSL
 postgresql_ssl_verify_client: true
 
