@@ -9,14 +9,6 @@
     name: autofs
     state: present
 
-- name: Create mount point
-  ansible.builtin.file:
-    path: "{{ autofs_mount_point }}"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-
 - name: Get ID of system user
   ansible.builtin.command: id -u "{{ autofs_owner }}"
   register: autofs_owner_id
