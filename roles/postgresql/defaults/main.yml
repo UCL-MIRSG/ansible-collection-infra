@@ -61,6 +61,9 @@ postgresql_create_database: true
 postgresql_databases:
   - "{{ postgresql_database }}"
 
+# Require clients to present a certificate (clientcert=verify-ca) when using SSL
+postgresql_ssl_verify_client: true
+
 # Extra server settings, written to conf.d/ where they override postgresql.conf
 postgresql_extra_config: {}
 

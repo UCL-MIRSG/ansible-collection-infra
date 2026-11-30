@@ -196,6 +196,7 @@
         owner: "{{ postgresql.owner }}"
         group: "{{ postgresql.group }}"
         mode: "0600"
+      when: postgresql_ssl_verify_client
 
 - name: Allow postgresql to modify files in data directory
   community.general.sefcontext:

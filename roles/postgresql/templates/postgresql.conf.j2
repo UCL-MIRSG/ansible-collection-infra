@@ -93,7 +93,9 @@ ssl = off
 {% if postgresql_use_ssl %}
 ssl_cert_file = '{{ postgresql_ssl_certificate.certificate_filename }}'
 ssl_key_file = '{{ postgresql_ssl_certificate.privatekey_filename }}'
+{% if postgresql_ssl_verify_client %}
 ssl_ca_file = '{{ postgresql_connection.client_certificate_filename }}'
+{% endif %}
 {% endif %}
 #ssl_crl_file = ''
 #password_encryption = md5      # md5 or scram-sha-256
