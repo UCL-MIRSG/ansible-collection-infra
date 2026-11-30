@@ -167,7 +167,8 @@
 - name: Set extra postgresql configuration
   ansible.builtin.template:
     src: postgresql_extra.conf.j2
-    dest: "{{ postgresql.configuration_directory }}/conf.d/postgresql_extra.conf"
+    dest:
+      "{{ postgresql.configuration_directory }}/conf.d/postgresql_extra.conf"
     owner: "{{ postgresql.owner }}"
     group: "{{ postgresql.group }}"
     mode: "0640"
