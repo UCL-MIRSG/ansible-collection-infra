@@ -54,11 +54,14 @@
     insertafter: EOF
   notify: Restart autofs
 
-- name: Restart autofs
-  ansible.builtin.meta: flush_handlers
-
 - name: Ensure autofs service is running
   ansible.builtin.service:
     name: autofs
     state: started
     enabled: true
+
+- name: Restart autofs if its configuration changed # noqa: no-handler
+  ansible.builtin.service:
+    name: autofs
+    state: restarted
+  when: autofs_master.changed or autofs_map.changed
