@@ -45,6 +45,7 @@
     owner: root
     group: root
     mode: "0644"
+  register: autofs_map
 
 - name: Add the new map to auto.master
   ansible.builtin.lineinfile:
@@ -52,7 +53,7 @@
     line: /- /etc/auto.{{ autofs_map_name }} --timeout=15
     state: present
     insertafter: EOF
-  notify: Restart autofs
+  register: autofs_master
 
 - name: Ensure autofs service is running
   ansible.builtin.service:
