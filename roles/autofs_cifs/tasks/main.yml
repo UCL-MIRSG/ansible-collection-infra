@@ -9,14 +9,6 @@
     name: autofs
     state: present
 
-- name: Create mount point
-  ansible.builtin.file:
-    path: "{{ autofs_mount_point }}"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-
 - name: Get ID of system user
   ansible.builtin.command: id -u "{{ autofs_owner }}"
   register: autofs_owner_id
@@ -53,6 +45,7 @@
     owner: root
     group: root
     mode: "0644"
+  register: autofs_map
 
 - name: Add the new map to auto.master
   ansible.builtin.lineinfile:
@@ -60,17 +53,16 @@
     line: /- /etc/auto.{{ autofs_map_name }} --timeout=15
     state: present
     insertafter: EOF
-  notify: Restart autofs
-
-- name: Noop to restart autofs
-  tags: restart
-  ansible.builtin.debug:
-    msg: trigger autofs restart
-  notify: Restart autofs
-  changed_when: false
+  register: autofs_master
 
 - name: Ensure autofs service is running
   ansible.builtin.service:
     name: autofs
     state: started
     enabled: true
+
+- name: Restart autofs if its configuration changed # noqa: no-handler
+  ansible.builtin.service:
+    name: autofs
+    state: restarted
+  when: autofs_master.changed or autofs_map.changed
