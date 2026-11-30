@@ -52,6 +52,15 @@ postgresql_backup:
 
 postgresql_create_database: true
 
+# mirsg.postgresql - databases and client access
+# Each entry creates database_name owned by user_name (with user_password).
+# Optional keys:
+#   users: users allowed to connect from client_addresses; defaults to [user_name]
+#   client_addresses: pg_hba.conf ADDRESS fields (a CIDR, or an IP and a mask);
+#     defaults to postgresql_connection.client_ip and subnet_mask
+postgresql_databases:
+  - "{{ postgresql_database }}"
+
 # Extra server settings, written to conf.d/ where they override postgresql.conf
 postgresql_extra_config: {}
 
