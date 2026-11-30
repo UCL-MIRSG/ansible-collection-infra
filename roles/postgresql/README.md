@@ -46,6 +46,46 @@ See the
 [`mirsg.infrastructure.ssl_certificates` README](../ssl_certificates/README.md)
 for a description of how to define this variable.
 
+### Multiple databases and other optional settings
+
+These variables have defaults that keep the behaviour described above.
+
+| Name                           | Default                 | Description                                                                                                    |
+| ------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `postgresql_databases`         | `[postgresql_database]` | Databases to create; replaces `postgresql_database` (see below)                                                |
+| `postgresql_auth_method`       | `md5`                   | `pg_hba.conf` authentication method for client connections, e.g. `scram-sha-256`                               |
+| `postgresql_ssl_verify_client` | `true`                  | When using SSL, require a client certificate (`clientcert=verify-ca`) and copy it from the cache to the server |
+| `postgresql_extra_config`      | `{}`                    | Server settings written to `conf.d/postgresql_extra.conf`, which override those in `postgresql.conf`           |
+| `postgresql_configure_backup`  | `true`                  | Configure the nightly cron backup of every database in `postgresql_databases`                                  |
+
+Each entry of `postgresql_databases` takes `database_name`, `user_name` (the
+owner) and `user_password`, as `postgresql_database` does, plus two optional
+keys:
+
+- `users`: the users allowed to connect, defaulting to `[user_name]`. Users
+  other than `user_name` must be created separately.
+- `client_addresses`: the `pg_hba.conf` addresses they may connect from (a CIDR,
+  or an IP address and mask), defaulting to `postgresql_connection.client_ip`
+  and `postgresql_connection.subnet_mask`.
+
+For example, a server with one database per consumer, password authentication
+over TLS and no client certificates:
+
+```yaml
+postgresql_auth_method: scram-sha-256
+postgresql_ssl_verify_client: false
+postgresql_extra_config:
+  password_encryption: scram-sha-256
+  ssl_min_protocol_version: TLSv1.2
+  standard_conforming_strings: true
+postgresql_databases:
+  - database_name: some_database
+    user_name: some_database_owner
+    user_password: "{{ some_database_password }}"
+    users: [some_database_owner, some_database_readonly]
+    client_addresses: [127.0.0.1/32, 10.0.0.1/32]
+```
+
 ### Required variables for the PostgreSQL client
 
 | Name                                                          | Description                                           |
