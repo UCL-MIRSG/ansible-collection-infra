@@ -52,5 +52,8 @@ postgresql_backup:
 
 postgresql_create_database: true
 
+# Extra server settings, written to conf.d/ where they override postgresql.conf
+postgresql_extra_config: {}
+
 # Configure the nightly cron backup of postgresql_databases
 postgresql_configure_backup: true

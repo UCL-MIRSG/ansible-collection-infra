@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# Settings from postgresql_extra_config
+{% for name, value in postgresql_extra_config | dictsort %}
+{%   if value is boolean %}
+{{ name }} = {{ 'on' if value else 'off' }}
+{%   elif value is number %}
+{{ name }} = {{ value }}
+{%   else %}
+{{ name }} = '{{ value | replace("'", "''") }}'
+{%   endif %}
+{% endfor %}
