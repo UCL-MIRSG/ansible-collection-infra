@@ -51,3 +51,6 @@ postgresql_backup:
   script: /var/lib/pgsql/run_db_backup.sh # script to run cron backup job
 
 postgresql_create_database: true
+
+# Configure the nightly cron backup of postgresql_databases
+postgresql_configure_backup: true

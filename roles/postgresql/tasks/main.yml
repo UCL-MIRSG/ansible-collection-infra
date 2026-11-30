@@ -209,6 +209,7 @@
 
 - name: Configure cron job for automatic postgres backups
   ansible.builtin.include_tasks: configure_cron_backup.yml
+  when: postgresql_configure_backup
 
 - name: Create database
   ansible.builtin.include_tasks:
