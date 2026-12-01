@@ -3,14 +3,20 @@
   become: true
   become_user: "{{ postgresql.owner }}"
   community.postgresql.postgresql_user:
-    name: "{{ postgresql_database.user_name }}"
-    password: "{{ postgresql_database.user_password }}"
+    name: "{{ postgresql_databases[item].user_name }}"
+    password: "{{ postgresql_databases[item].user_password }}"
     login_port: "{{ postgresql_connection.port }}"
+  loop: "{{ range(postgresql_databases | length) | list }}"
+  loop_control:
+    label: "{{ postgresql_databases[item].user_name }}"
 
 - name: Create PostgreSQL database
   become: true
   become_user: "{{ postgresql.owner }}"
   community.postgresql.postgresql_db:
-    name: "{{ postgresql_database.database_name }}"
-    owner: "{{ postgresql_database.user_name }}"
+    name: "{{ postgresql_databases[item].database_name }}"
+    owner: "{{ postgresql_databases[item].user_name }}"
     login_port: "{{ postgresql_connection.port }}"
+  loop: "{{ range(postgresql_databases | length) | list }}"
+  loop_control:
+    label: "{{ postgresql_databases[item].database_name }}"

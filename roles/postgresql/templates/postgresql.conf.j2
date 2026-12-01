@@ -93,7 +93,9 @@ ssl = off
 {% if postgresql_use_ssl %}
 ssl_cert_file = '{{ postgresql_ssl_certificate.certificate_filename }}'
 ssl_key_file = '{{ postgresql_ssl_certificate.privatekey_filename }}'
+{% if postgresql_ssl_verify_client %}
 ssl_ca_file = '{{ postgresql_connection.client_certificate_filename }}'
+{% endif %}
 {% endif %}
 #ssl_crl_file = ''
 #password_encryption = md5      # md5 or scram-sha-256
@@ -671,3 +673,6 @@ default_text_search_config = 'pg_catalog.english'
 
 # standard_conforming_strings should be set to off for XNAT and OMERO
 standard_conforming_strings = off
+
+# Settings from postgresql_extra_config; these override the ones above
+include_dir = 'conf.d'

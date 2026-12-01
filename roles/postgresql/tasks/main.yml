@@ -156,6 +156,23 @@
     group: "{{ postgresql.group }}"
     mode: "0640"
 
+- name: Ensure postgresql configuration include directory exists
+  ansible.builtin.file:
+    path: "{{ postgresql.configuration_directory }}/conf.d"
+    owner: "{{ postgresql.owner }}"
+    group: "{{ postgresql.group }}"
+    state: directory
+    mode: "0700"
+
+- name: Set extra postgresql configuration
+  ansible.builtin.template:
+    src: postgresql_extra.conf.j2
+    dest:
+      "{{ postgresql.configuration_directory }}/conf.d/postgresql_extra.conf"
+    owner: "{{ postgresql.owner }}"
+    group: "{{ postgresql.group }}"
+    mode: "0640"
+
 - name: Noop to restart postgresql
   tags: restart
   ansible.builtin.debug:
@@ -180,6 +197,7 @@
         owner: "{{ postgresql.owner }}"
         group: "{{ postgresql.group }}"
         mode: "0600"
+      when: postgresql_ssl_verify_client
 
 - name: Allow postgresql to modify files in data directory
   community.general.sefcontext:
@@ -209,6 +227,7 @@
 
 - name: Configure cron job for automatic postgres backups
   ansible.builtin.include_tasks: configure_cron_backup.yml
+  when: postgresql_configure_backup
 
 - name: Create database
   ansible.builtin.include_tasks:
