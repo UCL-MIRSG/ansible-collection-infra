@@ -5,12 +5,12 @@
 # release supporting Python 2.7 on EL7 and Python 3.6 on EL8 hosts).
 collections:
   - name: community.general
-    version: 11.4.1
+    version: 11.4.10
   - name: ansible.posix
     version: 2.2.2
   - name: community.postgresql
     version: 3.14.3
   - name: community.docker
-    version: 4.8.8
+    version: 4.8.10
   - name: community.crypto
     version: 2.26.9
