@@ -21,6 +21,11 @@ All of the following variables are required (no defaults):
 - `autofs_map_name`: An identifying name for the share used to name the `autofs`
   configuration file
 
+Optional:
+
+- `autofs_cifs_version`: SMB protocol version to mount with (`vers=`), for
+  servers that don't support the default. Defaults to `"3.0"`
+
 ## Example Playbook
 
 ```yaml

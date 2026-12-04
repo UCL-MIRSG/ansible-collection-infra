@@ -1,0 +1,3 @@
+---
+# SMB protocol version passed to mount.cifs as vers=
+autofs_cifs_version: "3.0"
