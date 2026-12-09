@@ -99,6 +99,12 @@ xnat_config_logo: /images/logo.png # use the default XNAT logo
 
 # Pipeline engine
 xnat_pipeline_engine_enabled: true
+# Pipeline engine >= 1.9.0 builds with Gradle 9, which needs Java 17+ to run.
+# When XNAT runs on an older Java, this JDK is installed alongside it and used
+# only to run the pipeline builder. The built pipeline tools target Java 8.
+xnat_pipeline_builder_java_major_version: 17
+xnat_pipeline_builder_java_package:
+  temurin-{{ xnat_pipeline_builder_java_major_version }}-jdk
 
 # Note that AutoRun is currently required for session archive notifications
 xnat_autorun_enabled: false

@@ -1,4 +1,22 @@
 ---
+# Gradle 9 (pipeline engine >= 1.9.0) needs Java 17+ to run, but XNAT < 1.10
+# runs on Java 8. Install a newer JDK just for the builder, without changing the
+# system default Java used by Tomcat.
+- name: Use a separate JDK to run the pipeline builder
+  when:
+    - xnat_pipeline_version is version('1.9.0', '>=')
+    - java_major_version | int < xnat_pipeline_builder_java_major_version | int
+  block:
+    - name: Ensure a JDK new enough to run the pipeline builder is installed
+      ansible.builtin.package:
+        name: "{{ xnat_pipeline_builder_java_package }}"
+        state: present
+
+    - name: Set JAVA_HOME for the pipeline builder
+      ansible.builtin.set_fact:
+        xnat_pipeline_builder_environment:
+          JAVA_HOME: /usr/lib/jvm/{{ xnat_pipeline_builder_java_package }}
+
 - name: Download pipelines installer
   ansible.builtin.get_url:
     url: "{{ xnat_source.pipelines_url }}"
@@ -50,6 +68,7 @@
   ansible.builtin.command: ./gradlew
   args:
     chdir: "{{ xnat.pipeline_install_dir }}"
+  environment: "{{ xnat_pipeline_builder_environment | default({}) }}"
   when:
     pipeline_extract.changed or pipeline_config.changed or not
     pipeline_deployment.stat.exists
