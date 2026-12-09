@@ -112,13 +112,17 @@ these:
 
 | `xnat_version`  | `xnat_pipeline_version` | `java_major_version` | `tomcat_version` | `postgresql_version` |
 | --------------- | ----------------------- | -------------------- | ---------------- | -------------------- |
-| 1.8.0 – 1.9.x   | < 1.9.0 (e.g. 1.8.10)   | 8                    | 9.0.x            | 14                   |
-| 1.10.0 – 1.10.1 | >= 1.9.0 (e.g. 1.9.0)   | 21                   | 9.0.x            | 14                   |
+| 1.8.0 – 1.9.2.x | < 1.9.0 (e.g. 1.8.10)   | 8                    | 9.0.x            | 14                   |
+| 1.9.3.0 – 1.9.x | >= 1.9.0 (e.g. 1.9.0)   | 8                    | 9.0.x            | 14                   |
+| 1.10.0 – 1.10.x | >= 1.9.0 (e.g. 1.9.0)   | 21                   | 9.0.x            | 14                   |
+
+Pipeline engine 1.9.0 is needed from XNAT 1.9.3.0 because it
+[fixes communication with XNAT 1.9.3.0+](https://github.com/NrgXnat/xnat-pipeline-engine/releases/tag/1.9.0).
 
 Where each variable is set:
 
 - `xnat_version` and `xnat_pipeline_version`
-  [default](../roles/xnat/defaults/main.yml) to `1.9.3.5` and `1.8.10` (the XNAT
+  [default](../roles/xnat/defaults/main.yml) to `1.9.3.10` and `1.9.0` (the XNAT
   1.9.x profile)
 - `java_major_version`
   [has no default](../roles/install_java/defaults/main.yml).

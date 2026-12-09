@@ -67,6 +67,16 @@
     path: "{{ tomcat_root }}"
   when: xnat_war_file_check.changed
 
+# XNAT WARs date every JSP 1980, so Tomcat would otherwise keep serving the JSPs
+# it compiled from the previous release. Clear the compiled JSP cache.
+- name: Remove compiled JSPs from previous XNAT deployment
+  ansible.builtin.file:
+    state: absent
+    path:
+      "{{ tomcat_catalina_home }}/work/Catalina/localhost/{{ tomcat_webapp_name
+      }}"
+  when: xnat_war_file_check.changed
+
 - name: Deploy XNAT war file
   ansible.builtin.copy:
     src: "{{ xnat_source.xnat_downloads_dir }}/{{ xnat_source.war_file_name }}"
