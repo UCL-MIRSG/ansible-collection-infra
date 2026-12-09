@@ -1,13 +1,18 @@
 ---
 # Fails if the XNAT / Java / pipeline engine versions are not compatible.
 #
-# XNAT >= 1.10 needs Java 21 and pipeline engine >= 1.9.0;
-# XNAT <  1.10 needs Java 8  and pipeline engine <  1.9.0.
+# XNAT >= 1.10 needs Java 21; XNAT < 1.10 needs Java 8.
+#
+# XNAT >= 1.9.3.0 needs pipeline engine >= 1.9.0, which fixes the pipeline
+# engine being unable to communicate with XNAT 1.9.3.0+:
+# https://github.com/NrgXnat/xnat-pipeline-engine/releases/tag/1.9.0
+# XNAT < 1.9.3.0 needs pipeline engine < 1.9.0.
 #
 - name: Check the XNAT component versions are a supported combination
   vars:
     xnat_is_1_10: "{{ xnat_version is version('1.10', '>=') }}"
     required_java: "{{ 21 if xnat_is_1_10 else 8 }}"
+    xnat_is_1_9_3: "{{ xnat_version is version('1.9.3', '>=') }}"
     pipeline_is_1_9_0: "{{ xnat_pipeline_version is version('1.9.0', '>=') }}"
   block:
     - name: Assert the Java major version matches the XNAT version
@@ -21,9 +26,9 @@
     - name: Assert the pipeline engine version matches the XNAT version
       ansible.builtin.assert:
         quiet: true
-        that: pipeline_is_1_9_0 == xnat_is_1_10
+        that: pipeline_is_1_9_0 == xnat_is_1_9_3
         fail_msg: >-
           XNAT {{ xnat_version }} needs a pipeline engine {{ 'at or above' if
-          xnat_is_1_10 else 'below' }} 1.9.0, but xnat_pipeline_version is {{
+          xnat_is_1_9_3 else 'below' }} 1.9.0, but xnat_pipeline_version is {{
           xnat_pipeline_version }}.
       when: xnat_pipeline_engine_enabled
