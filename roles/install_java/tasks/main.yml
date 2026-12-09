@@ -47,6 +47,26 @@
     path: "{{ java_package_info.stat.lnk_source }}/bin/java"
     state: selected
 
+# community.general.alternatives leaves a group in auto mode when the requested
+# path is already current (e.g. it is the only one installed). A JDK installed
+# later with a higher priority would then become the default, so switch the
+# java and jre groups to manual mode.
+#
+# The java group must be switched before the jre tasks below: distro OpenJDK
+# packages register /usr/lib/jvm/jre as a follower of the java group, so setting
+# java to a JDK without that follower removes the /usr/lib/jvm/jre link, which
+# the jre tasks then recreate.
+- name: Check the java alternatives mode
+  ansible.builtin.command: alternatives --display java
+  register: java_alternatives_java
+  changed_when: false
+
+- name: Keep the selected java as the default when other JDKs are installed
+  ansible.builtin.command:
+    alternatives --set java {{ java_package_info.stat.lnk_source }}/bin/java
+  when: "'status is auto' in java_alternatives_java.stdout"
+  changed_when: true
+
 - name: >-
     Set the default JRE directory (Java 8-style layout) - {{
     java_package_info.stat.lnk_source }}
@@ -67,30 +87,15 @@
     state: selected
   when: not java_jre.stat.exists
 
-# community.general.alternatives leaves a group in auto mode when the requested
-# path is already current (e.g. it is the only one installed). A JDK installed
-# later with a higher priority would then become the default. Switch the groups
-# to manual mode so the selected Java stays the default.
-- name: Check the Java alternatives mode
-  ansible.builtin.command: alternatives --display {{ item }}
-  loop:
-    - java
-    - jre
-  register: java_alternatives_display
+- name: Check the jre alternatives mode
+  ansible.builtin.command: alternatives --display jre
+  register: java_alternatives_jre
   changed_when: false
 
-- name: Keep the selected Java as the default when other JDKs are installed
-  ansible.builtin.command: alternatives --set {{ item.name }} {{ item.path }}
-  loop:
-    - name: java
-      path: "{{ java_package_info.stat.lnk_source }}/bin/java"
-      display: "{{ java_alternatives_display.results[0].stdout }}"
-    - name: jre
-      path: >-
-        {{ java_package_info.stat.lnk_source ~ ('/jre' if java_jre.stat.exists
-        else '') }}
-      display: "{{ java_alternatives_display.results[1].stdout }}"
-  loop_control:
-    label: "{{ item.name }}"
-  when: "'status is auto' in item.display"
+- name:
+    Keep the selected JRE directory as the default when other JDKs are installed
+  ansible.builtin.command: >-
+    alternatives --set jre {{ java_package_info.stat.lnk_source }}{{ '/jre' if
+    java_jre.stat.exists else '' }}
+  when: "'status is auto' in java_alternatives_jre.stdout"
   changed_when: true
