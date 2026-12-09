@@ -66,3 +66,31 @@
     path: "{{ java_package_info.stat.lnk_source }}"
     state: selected
   when: not java_jre.stat.exists
+
+# community.general.alternatives leaves a group in auto mode when the requested
+# path is already current (e.g. it is the only one installed). A JDK installed
+# later with a higher priority would then become the default. Switch the groups
+# to manual mode so the selected Java stays the default.
+- name: Check the Java alternatives mode
+  ansible.builtin.command: alternatives --display {{ item }}
+  loop:
+    - java
+    - jre
+  register: java_alternatives_display
+  changed_when: false
+
+- name: Keep the selected Java as the default when other JDKs are installed
+  ansible.builtin.command: alternatives --set {{ item.name }} {{ item.path }}
+  loop:
+    - name: java
+      path: "{{ java_package_info.stat.lnk_source }}/bin/java"
+      display: "{{ java_alternatives_display.results[0].stdout }}"
+    - name: jre
+      path: >-
+        {{ java_package_info.stat.lnk_source ~ ('/jre' if java_jre.stat.exists
+        else '') }}
+      display: "{{ java_alternatives_display.results[1].stdout }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: "'status is auto' in item.display"
+  changed_when: true
