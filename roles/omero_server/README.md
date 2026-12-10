@@ -35,7 +35,24 @@ All variables are optional, see defaults/main.yml for the full list
 
 ### OMERO.server version
 
-`omero_server_release`: The OMERO release, e.g. 5.6.0. Defaults to `5.6.0`.
+`omero_server_release`: The OMERO.server release, e.g. `5.6.18`. Defaults to a
+pinned version that is kept up to date by Renovate. If it is higher than the
+installed version, the database is backed up and OMERO.server is upgraded. Can
+also be `latest`, which upgrades to the newest release on every run, or
+`present`, which installs the newest release if OMERO.server isn't installed but
+never upgrades it.
+
+`omero_server_omero_py_version`, `omero_server_omero_dropbox_version`: The
+`omero-py` and `omero-dropbox` versions to install. Default to pinned versions
+that are kept up to date by Renovate.
+
+`omero_server_python_version`: The Python version used for the OMERO.server
+virtualenv, e.g. `3.12`. The `python<version>` and `python<version>-pip`
+packages are installed from the EL AppStream repository, and the matching Ice
+wheel is installed from
+[glencoesoftware/zeroc-ice-py-linux-x86_64](https://github.com/glencoesoftware/zeroc-ice-py-linux-x86_64).
+An existing virtualenv that uses a different Python version is deleted and
+recreated. Defaults to `3.12`.
 
 `omero_server_dbhost`: Database host
 
@@ -84,10 +101,10 @@ the `ice` symlink is created. Defaults to `/opt`.
 additional packages needed by the Ice binaries.
 
 `omero_server_system_packages`: System packages installed before OMERO.server,
-including Python 3.
+including Python `omero_server_python_version`.
 
 `omero_server_virtualenv_command`: Command used to create the OMERO.server
-virtualenv. Defaults to `python3 -m venv`.
+virtualenv. Defaults to `python<omero_server_python_version> -m venv`.
 
 ### OMERO.server systemd configuration
 
@@ -163,7 +180,7 @@ add support for a conf.d style directory directly into OMERO.
   roles:
     - role: mirsg.infrastructure.omero_server
       vars:
-        omero_server_release: "5.6.0"
+        omero_server_release: "5.6.18"
         omero_server_dbhost: postgres.example.org
         omero_server_dbuser: db_user
         omero_server_dbname: db_name
