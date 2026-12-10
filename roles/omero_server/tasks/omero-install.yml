@@ -101,7 +101,7 @@
 - name: Print upgrade required message
   ansible.builtin.debug:
     msg: >-
-      Upgrade needed: {{ omero_server_version | default('UNKNOWN') }} -> {{
+      Upgrade needed: {{ _omero_server_new_version | default('UNKNOWN') }} -> {{
       omero_server_release }}
   when: _omero_server_update_needed
 
