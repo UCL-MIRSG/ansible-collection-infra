@@ -82,6 +82,32 @@
     - Rewrite omero-web configuration
     - Restart omero-web
 
+- name: Check if the OMERO.web virtualenv exists
+  ansible.builtin.stat:
+    path: "{{ omero_web_virtualenv_basedir }}/pyvenv.cfg"
+  register: _omero_web_pyvenv_cfg_st
+
+- name: Read the OMERO.web virtualenv configuration
+  ansible.builtin.slurp:
+    src: "{{ omero_web_virtualenv_basedir }}/pyvenv.cfg"
+  register: _omero_web_pyvenv_cfg
+  when: _omero_web_pyvenv_cfg_st.stat.exists
+
+# A virtualenv can't change its Python version, so recreate it
+- name: Remove the OMERO.web virtualenv if it uses a different Python version
+  ansible.builtin.file:
+    path: "{{ omero_web_virtualenv_basedir }}"
+    state: absent
+  when:
+    - _omero_web_pyvenv_cfg_st.stat.exists
+    - >-
+      (_omero_web_pyvenv_cfg.content | b64decode |
+      regex_search('^version\\s*=\\s*(\\d+\\.\\d+)', '\\1', multiline=True) |
+      default([''], true) | first) != omero_web_python_version
+  notify:
+    - Rewrite omero-web configuration
+    - Restart omero-web
+
 - name: Setup virtualenv3
   ansible.builtin.pip:
     name: pip>=21
