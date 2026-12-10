@@ -47,12 +47,12 @@ never upgrades it.
 that are kept up to date by Renovate.
 
 `omero_server_python_version`: The Python version used for the OMERO.server
-virtualenv, e.g. `3.12`. The `python<version>` and `python<version>-pip`
-packages are installed from the EL AppStream repository, and the matching Ice
-wheel is installed from
+virtualenv. The `python<version>` and `python<version>-pip` packages are
+installed from the EL AppStream repository, and the matching Ice wheel is
+installed from
 [glencoesoftware/zeroc-ice-py-linux-x86_64](https://github.com/glencoesoftware/zeroc-ice-py-linux-x86_64).
 An existing virtualenv that uses a different Python version is deleted and
-recreated. Defaults to `3.12`.
+recreated.
 
 `omero_server_dbhost`: Database host
 
