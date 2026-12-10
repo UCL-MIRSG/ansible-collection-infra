@@ -80,9 +80,12 @@ omero_server_ice_packages:
   "9":
     - libdb-cxx
 
+omero_server_python_version: "3.12"
+
 omero_server_system_packages:
-  - python3
-  - python3-pip
+  - python{{ omero_server_python_version }}
+  - python{{ omero_server_python_version }}-pip
+  # Needed by Ansible's pip module, which runs with the system Python
   - python3-setuptools
   - patch
   - rsync
@@ -90,20 +93,15 @@ omero_server_system_packages:
   - unzip
   - wget
   - zip
-omero_server_virtualenv_command: python3 -m venv
+omero_server_virtualenv_command: python{{ omero_server_python_version }} -m venv
 
-python_version: 3.9
-omero_server_python_version: "{{ python_version | replace('.', '') }}"
-
-_redhat9_ice_package:
-  https://github.com/glencoesoftware/zeroc-ice-py-linux-x86_64/releases/download/20240202/zeroc_ice-3.6.5-cp{{
-  omero_server_python_version }}-cp{{ omero_server_python_version
+# Ice 3.6.5 has no wheels on PyPI, so use the manylinux wheel built by Glencoe
+# Software for omero_server_python_version.
+_omero_server_python_tag: cp{{ omero_server_python_version | replace('.', '') }}
+omero_server_python_requirements_ice_package: >-
+  https://github.com/glencoesoftware/zeroc-ice-py-linux-x86_64/releases/download/20261109/zeroc_ice-3.6.5-{{
+  _omero_server_python_tag }}-{{ _omero_server_python_tag
   }}-manylinux_2_28_x86_64.whl
-
-omero_server_python_requirements_ice_package:
-  RedHat:
-    8: https://github.com/glencoesoftware/zeroc-ice-py-rhel8-x86_64/releases/download/20230929/zeroc_ice-3.6.5-cp36-cp36m-linux_x86_64.whl
-    9: "{{ _redhat9_ice_package }}"
 
 # TODO: sort this out
 # ? pip install omero-server-dependencies=={{omero_server_release}}
