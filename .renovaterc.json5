@@ -174,6 +174,23 @@
     },
     {
       customType: "regex",
+      description: "Update OMERO.server version specified in roles/omero_server/defaults/main.yml",
+      managerFilePatterns: ["/roles/omero_server/defaults/main.yml$/"],
+      matchStrings: ["omero_server_release:\\s?(?<currentValue>[\\d.]+)\\n"],
+      depNameTemplate: "ome/openmicroscopy",
+      datasourceTemplate: "github-tags",
+      extractVersionTemplate: "^v(?<version>.*)$",
+    },
+    {
+      customType: "regex",
+      description: "Update versions annotated with a `# renovate: datasource=<datasource> depName=<name>` comment in the OMERO role defaults",
+      managerFilePatterns: ["/roles/omero_(server|web)/defaults/main.yml$/"],
+      matchStrings: [
+        "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)\\s*\\n[^\\n]*?(?:==|:\\s)\\s*(?<currentValue>\\d[\\d.]*)\\s*\\n",
+      ],
+    },
+    {
+      customType: "regex",
       description: "Update XNAT Container Service plugin version used for testing with molecule",
       managerFilePatterns: [
         "/playbooks/molecule/resources/xnat/inventory/group_vars/all/server.yml$/",
