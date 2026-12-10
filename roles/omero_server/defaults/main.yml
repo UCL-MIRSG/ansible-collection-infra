@@ -3,8 +3,7 @@
 omero_server_database_backupdir: "{{ omero_server_datadir }}/upgrade_backups"
 omero_server_basedir: /opt/omero/server
 
-omero_server_release: 5.6.9
-# omero_server_release: present
+omero_server_release: 5.6.18
 
 # OMERO database connection parameters
 omero_server_dbhost: localhost

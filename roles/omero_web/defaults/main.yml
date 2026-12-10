@@ -1,7 +1,6 @@
 ---
-# OMERO.web version, `present` installs the latest version if OMERO.web is not
-# already installed
-omero_web_release: present
+# renovate: datasource=pypi depName=omero-web
+omero_web_release: 5.33.4
 
 omero_web_system_user: omero-web
 
