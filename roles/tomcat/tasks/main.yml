@@ -1,4 +1,16 @@
 ---
+- name: Check the Java version supports disabling Base64 intrinsics
+  ansible.builtin.assert:
+    that:
+      - java_major_version is defined
+      - java_major_version | int >= 11
+    fail_msg: >-
+      tomcat_disable_base64_intrinsics needs Java 11 or later (Java {{
+      java_major_version | default('version unknown: set java_major_version') }}
+      would not start with -XX:-UseBASE64Intrinsics).
+    quiet: true
+  when: tomcat_disable_base64_intrinsics | bool
+
 - name: Ensure Ansible seport dependencies are installed
   ansible.builtin.package:
     name:
@@ -115,6 +127,14 @@
     mode: "0644"
     force: true
   notify: Restart tomcat
+
+# Tomcat keeps running on the old Java build until it restarts
+- name: Restart Tomcat to use the upgraded Java build
+  ansible.builtin.debug:
+    msg: The Java package was upgraded, so Tomcat will be restarted
+  changed_when: true
+  notify: Restart tomcat
+  when: java_package_upgraded | default(false) | bool
 
 - name: Noop to restart tomcat
   tags: restart

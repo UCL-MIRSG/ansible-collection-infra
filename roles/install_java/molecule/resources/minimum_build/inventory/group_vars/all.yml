@@ -1,0 +1,4 @@
+---
+java_major_version: 21
+# A build older than the role's minimum for Java 21, installed by prepare.yml
+java_old_version: 21.0.12.1.0.1

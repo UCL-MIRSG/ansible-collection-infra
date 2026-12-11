@@ -1,0 +1,31 @@
+---
+- name: Verify the Java build was upgraded to the minimum
+  hosts: all
+  tasks:
+    - name: Get the installed package versions
+      ansible.builtin.package_facts:
+
+    - name: Check the package was upgraded
+      ansible.builtin.assert:
+        that:
+          - >-
+            ansible_facts.packages['temurin-21-jdk'] | map(attribute='version')
+            | community.general.version_sort | last is version('21.0.13.1',
+            '>=')
+
+    - name: Get the Java version
+      ansible.builtin.command: java -version
+      register: java_version
+      changed_when: false
+
+    # Temurin reports e.g. 'openjdk version "21.0.13.1" 2026-11-17'
+    - name: Check java on the PATH is the upgraded build
+      ansible.builtin.assert:
+        that:
+          - >-
+            java_version.stderr | regex_search('version "([^"]+)"', '\\1') |
+            first is version('21.0.13.1', '>=')
+
+    - name: Check this Java accepts the Base64 intrinsics workaround
+      ansible.builtin.command: java -XX:-UseBASE64Intrinsics -version
+      changed_when: false

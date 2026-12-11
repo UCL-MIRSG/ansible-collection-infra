@@ -1,0 +1,37 @@
+---
+- name: Prepare - install sudo and an old Java 21 build
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Update YUM repo baseurls
+      ansible.builtin.include_role:
+        name: mirsg.infrastructure.provision
+        tasks_from: RedHat7.yml
+      when: ansible_facts['distribution_major_version'] is version('7')
+
+    - name: Install sudo
+      ansible.builtin.package:
+        name: sudo
+        state: present
+
+    - name: Add the Eclipse Temurin (Adoptium) repository GPG key
+      ansible.builtin.rpm_key:
+        key: https://packages.adoptium.net/artifactory/api/gpg/key/public
+        state: present
+
+    - name: Add the Eclipse Temurin (Adoptium) yum repository
+      ansible.builtin.yum_repository:
+        name: adoptium
+        description: Eclipse Temurin (Adoptium)
+        baseurl:
+          https://packages.adoptium.net/artifactory/rpm/rhel/{{
+          ansible_facts['distribution_major_version'] }}/{{
+          ansible_facts['architecture'] }}
+        gpgcheck: true
+        gpgkey: https://packages.adoptium.net/artifactory/api/gpg/key/public
+        enabled: true
+
+    - name: Install an old Java 21 build - {{ java_old_version }}
+      ansible.builtin.package:
+        name: temurin-21-jdk-{{ java_old_version }}
+        state: present
