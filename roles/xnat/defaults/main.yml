@@ -110,6 +110,20 @@ xnat_pipeline_builder_java_package:
 # Leave empty to download from Maven Central.
 xnat_pipeline_maven_central_mirror: ""
 
+# OpenCV native library, needed by XNAT >= 1.10.2. XNAT needs this specific
+# build (an OS OpenCV package will not work). XNAT 1.9 ignores it, so it is safe
+# to install before upgrading. It is installed in Java's default library path
+# (Java 9+), so do not set -Djava.library.path, which would replace that path.
+# Only an x86-64 Linux build is published.
+xnat_opencv_enabled: true
+xnat_opencv_version: 5.0.0-dcm
+xnat_opencv_url: >-
+  https://nrgxnat.jfrog.io/nrgxnat/libs-release/org/weasis/thirdparty/org/opencv/libopencv_java/{{
+  xnat_opencv_version }}/libopencv_java-{{ xnat_opencv_version
+  }}-linux-x86-64.so
+xnat_opencv_checksum: sha256:3552c806744192c734f6cf492bf95a139cbfd6f800ff662688d18b6a199f92f1
+xnat_opencv_library_dir: /usr/java/packages/lib
+
 # Note that AutoRun is currently required for session archive notifications
 xnat_autorun_enabled: false
 
