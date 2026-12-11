@@ -92,13 +92,15 @@ not support insecure ciphers
 
 `omero_server_ice_archives`: A dictionary, keyed by EL major version, of the Ice
 3.6 binary archive to install. Each value has the archive `url`, its `sha256`
-checksum and the `root` directory inside the archive.
+checksum and the `root` directory inside the archive. EL10 uses the EL9
+binaries, as there are no EL10 builds.
 
 `omero_server_ice_install_dir`: Where the Ice archive is extracted, and where
 the `ice` symlink is created. Defaults to `/opt`.
 
 `omero_server_ice_packages`: A dictionary, keyed by EL major version, of
-additional packages needed by the Ice binaries.
+additional packages needed by the Ice binaries. On EL10, `libdb-cxx` comes from
+EPEL, which the role installs.
 
 `omero_server_system_packages`: System packages installed before OMERO.server,
 including Python `omero_server_python_version`.
