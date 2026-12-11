@@ -63,7 +63,8 @@ omero_server_selfsigned_certificates: true
 omero_server_ice_version: 3.6
 
 # Ice binaries, installed under omero_server_ice_install_dir and symlinked to
-# <omero_server_ice_install_dir>/ice. Keyed by the EL major version.
+# <omero_server_ice_install_dir>/ice. Keyed by the EL major version. There are
+# no EL10 builds, but the EL9 binaries work on EL10.
 omero_server_ice_install_dir: /opt
 omero_server_ice_archives:
   "8":
@@ -74,10 +75,16 @@ omero_server_ice_archives:
     url: https://github.com/glencoesoftware/zeroc-ice-rhel9-x86_64/releases/download/20231130/Ice-3.6.5-rhel9-x86_64.tar.gz
     sha256: 9da10544e46dc95197e670dda4df18200d80991c404b2a2692d635ab59896c5d
     root: Ice-3.6.5
+  "10":
+    url: https://github.com/glencoesoftware/zeroc-ice-rhel9-x86_64/releases/download/20231130/Ice-3.6.5-rhel9-x86_64.tar.gz
+    sha256: 9da10544e46dc95197e670dda4df18200d80991c404b2a2692d635ab59896c5d
+    root: Ice-3.6.5
 # Additional packages needed by the Ice binaries. libdb-cxx is in the CRB
-# repository on EL9, which is enabled automatically.
+# repository on EL9 and in EPEL on EL10, which are enabled automatically.
 omero_server_ice_packages:
   "9":
+    - libdb-cxx
+  "10":
     - libdb-cxx
 
 omero_server_python_version: "3.12"

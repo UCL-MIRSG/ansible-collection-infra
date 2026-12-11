@@ -33,6 +33,13 @@
         state: enabled
       when: ansible_facts['distribution'] == "RedHat"
 
+# For libdb-cxx on EL10
+- name: Install EPEL (EL10)
+  ansible.builtin.package:
+    name: epel-release
+    state: present
+  when: ansible_facts['distribution_major_version'] == "10"
+
 - name: Install Ice runtime dependencies
   ansible.builtin.package:
     name:
