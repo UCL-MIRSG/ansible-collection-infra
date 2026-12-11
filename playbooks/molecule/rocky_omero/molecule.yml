@@ -84,7 +84,7 @@ platforms:
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
       - ${MOLECULE_SCENARIO_DIRECTORY}/../resources/shared/resolv.conf:/etc/resolv.conf
-      - ${MOLECULE_SCENARIO_DIRECTORY}/smtp-app-settings.json:/smtp4dev/appsettings.json
+      - ${MOLECULE_SCENARIO_DIRECTORY}/../resources/omero/smtp-app-settings.json:/smtp4dev/appsettings.json
     keep_volumes: false
     networks:
       - name: omero
