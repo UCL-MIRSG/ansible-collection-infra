@@ -98,13 +98,6 @@
       ansible.builtin.set_fact:
         _omero_server_update_needed: true
 
-- name: Print upgrade required message
-  ansible.builtin.debug:
-    msg: >-
-      Upgrade needed: {{ omero_server_version | default('UNKNOWN') }} -> {{
-      omero_server_release }}
-  when: _omero_server_update_needed
-
 # If the OMERO.server symlink doesn't exist don't upgrade, this is a new
 # installation
 - name: Set upgrade flag
@@ -113,6 +106,43 @@
       "{{ omero_server_upgrade and _omero_server_update_needed and
       (omero_server_release != 'present') and
       omero_server_symlink_st.stat.exists }}"
+
+- name: Print upgrade message
+  ansible.builtin.debug:
+    msg: >-
+      Upgrading OMERO.server: {{ omero_server_version | default('UNKNOWN') }} ->
+      {{ _omero_server_new_version }}
+  when: _omero_server_execute_upgrade
+
+- name: Check if the OMERO.server virtualenv exists
+  become: true
+  ansible.builtin.stat:
+    path: "{{ omero_server_virtualenv_basedir }}/pyvenv.cfg"
+  register: _omero_server_pyvenv_cfg_st
+
+- name: Read the OMERO.server virtualenv configuration
+  become: true
+  ansible.builtin.slurp:
+    src: "{{ omero_server_virtualenv_basedir }}/pyvenv.cfg"
+  register: _omero_server_pyvenv_cfg
+  when: _omero_server_pyvenv_cfg_st.stat.exists
+
+# A virtualenv can't change its Python version, so recreate it. This is done
+# after the upgrade check, which treats a missing virtualenv as an upgrade.
+- name: Remove the OMERO.server virtualenv if it uses a different Python version
+  become: true
+  ansible.builtin.file:
+    path: "{{ omero_server_virtualenv_basedir }}"
+    state: absent
+  when:
+    - _omero_server_pyvenv_cfg_st.stat.exists
+    - >-
+      (_omero_server_pyvenv_cfg.content | b64decode |
+      regex_search('^version\\s*=\\s*(\\d+\\.\\d+)', '\\1', multiline=True) |
+      default([''], true) | first) != omero_server_python_version
+  notify:
+    - Rewrite omero-server configuration
+    - Restart omero-server
 
 # TODO: figure out dependencies
 - name: Setup virtualenv3

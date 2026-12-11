@@ -129,6 +129,9 @@
   ansible.builtin.command: "{{ postgresql.setup_command }} initdb"
   environment:
     PATH: $PATH:/sbin:/bin
+    # For local testing under amd64 emulation on arm64
+    # where a login shell isn't available
+    PGSETUP_INITDB_OPTIONS: --encoding=UTF8
   args:
     creates: "{{ postgresql.data_directory }}/PG_VERSION"
 

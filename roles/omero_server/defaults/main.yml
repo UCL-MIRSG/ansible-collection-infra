@@ -3,8 +3,7 @@
 omero_server_database_backupdir: "{{ omero_server_datadir }}/upgrade_backups"
 omero_server_basedir: /opt/omero/server
 
-omero_server_release: 5.6.9
-# omero_server_release: present
+omero_server_release: 5.6.18
 
 # OMERO database connection parameters
 omero_server_dbhost: localhost
@@ -81,9 +80,12 @@ omero_server_ice_packages:
   "9":
     - libdb-cxx
 
+omero_server_python_version: "3.12"
+
 omero_server_system_packages:
-  - python3
-  - python3-pip
+  - python{{ omero_server_python_version }}
+  - python{{ omero_server_python_version }}-pip
+  # Needed by Ansible's pip module, which runs with the system Python
   - python3-setuptools
   - patch
   - rsync
@@ -91,37 +93,34 @@ omero_server_system_packages:
   - unzip
   - wget
   - zip
-omero_server_virtualenv_command: python3 -m venv
+omero_server_virtualenv_command: python{{ omero_server_python_version }} -m venv
 
-python_version: 3.9
-omero_server_python_version: "{{ python_version | replace('.', '') }}"
-
-_redhat9_ice_package:
-  https://github.com/glencoesoftware/zeroc-ice-py-linux-x86_64/releases/download/20240202/zeroc_ice-3.6.5-cp{{
-  omero_server_python_version }}-cp{{ omero_server_python_version
+# Ice 3.6.5 has no wheels on PyPI, so use the manylinux wheel built by Glencoe
+# Software for omero_server_python_version.
+_omero_server_python_tag: cp{{ omero_server_python_version | replace('.', '') }}
+omero_server_python_requirements_ice_package: >-
+  https://github.com/glencoesoftware/zeroc-ice-py-linux-x86_64/releases/download/20261109/zeroc_ice-3.6.5-{{
+  _omero_server_python_tag }}-{{ _omero_server_python_tag
   }}-manylinux_2_28_x86_64.whl
-
-omero_server_python_requirements_ice_package:
-  RedHat:
-    8: https://github.com/glencoesoftware/zeroc-ice-py-rhel8-x86_64/releases/download/20230929/zeroc_ice-3.6.5-cp36-cp36m-linux_x86_64.whl
-    9: "{{ _redhat9_ice_package }}"
 
 # TODO: sort this out
 # ? pip install omero-server-dependencies=={{omero_server_release}}
 # ? get_url https://downloads.openmicroscopy.org/omero/
 #     {{omero_server_release}}/artifacts/
 #     OMERO.server-{{omero_server_release}}.requirements.txt
+
+# renovate: datasource=pypi depName=omero-py
+omero_server_omero_py_version: 5.23.0
+# renovate: datasource=pypi depName=omero-dropbox
+omero_server_omero_dropbox_version: 5.7.0
+# pip version specifiers for omero-py and omero-dropbox
+_omero_py_version: =={{ omero_server_omero_py_version }}
+_omero_dropbox_version: =={{ omero_server_omero_dropbox_version }}
 # List of Python3 packages to install
-# _omero_* are temporary overrides pending a final release
-# Can't leave this unset because pip won't install the Python 3 pre-releases
-_omero_py_version: ">=5.6.0"
-_omero_dropbox_version: ">=5.6.1"
 omero_server_python_requirements:
-  - omego==0.7.0
-  # TODO: make the use of our non-standard wheel optional
-  - "{{
-    omero_server_python_requirements_ice_package[ansible_os_family][ansible_distribution_major_version
-    | int] | default('zeroc-ice') }}"
+  # renovate: datasource=pypi depName=omego
+  - omego==0.8.0
+  - "{{ omero_server_python_requirements_ice_package }}"
   - omero-py{{ _omero_py_version | default('') }}
   - omero-dropbox{{ _omero_dropbox_version | default('') }}
   # TODO: keep or ditch ipython? It's a big dependency and mostly useful for
