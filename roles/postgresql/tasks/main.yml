@@ -54,7 +54,7 @@
     mode: "0644"
   loop: >-
     {{ postgresql_pgdg_repo.content | b64decode
-       | regex_findall('(?m)^\\[(pgdg[0-9]+)\\]$')
+       | regex_findall('(?m)^\[(pgdg[0-9]+)\]$')
        | reject('equalto', 'pgdg' ~ (postgresql_version | string | replace('.',
     '')))
        | list }}
