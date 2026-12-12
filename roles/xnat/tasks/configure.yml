@@ -28,22 +28,34 @@
 # starts answering, so wait for that account rather than for a fixed time.
 - name: Check whether the service admin can log in
   ansible.builtin.uri:
-    url: "{{ web_server.url }}/xapi/siteConfig/buildInfo"
+    url: "{{ web_server.url }}/xapi/siteConfig"
     user: "{{ xnat_service_admin.username }}"
     password: "{{ xnat_service_admin.password }}"
+    # Send the credentials at once: some endpoints answer anonymous requests
+    force_basic_auth: true
     method: GET
     validate_certs: "{{ ssl.validate_certs }}"
     status_code: 200, 401
   register: xnat_service_admin_login
 
+- name: Get the version XNAT reports
+  ansible.builtin.uri:
+    url: "{{ web_server.url }}/xapi/siteConfig/buildInfo"
+    user: "{{ xnat_service_admin.username }}"
+    password: "{{ xnat_service_admin.password }}"
+    force_basic_auth: true
+    method: GET
+    validate_certs: "{{ ssl.validate_certs }}"
+  register: xnat_build_info
+  when: xnat_service_admin_login.status == 200
+
 - name: Assert XNAT is running the expected release
   ansible.builtin.assert:
     quiet: true
-    that:
-      xnat_service_admin_login.json.version | string == xnat_version | string
+    that: xnat_build_info.json.version | string == xnat_version | string
     fail_msg: >-
-      XNAT reports version {{ xnat_service_admin_login.json.version }}, but
-      xnat_version is {{ xnat_version }}. Check the Tomcat and XNAT logs.
+      XNAT reports version {{ xnat_build_info.json.version }}, but xnat_version
+      is {{ xnat_version }}. Check the Tomcat and XNAT logs.
   when: xnat_service_admin_login.status == 200
 
 - name: Wait for XNAT to create its default admin account
