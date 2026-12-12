@@ -84,17 +84,24 @@
       - --
       - "{{ xnat_upgrade_pg_bin_dir }}/pg_restore"
       - --list
+      - --file=/dev/null
       - "{{ xnat_upgrade_db_dump_file }}"
   delegate_to: "{{ xnat_upgrade_db_dump_host }}"
-  register: xnat_db_dump_list
   changed_when: false
+
+- name: Get the size of the database dump
+  ansible.builtin.stat:
+    path: "{{ xnat_upgrade_db_dump_file }}"
+    get_checksum: false
+  delegate_to: "{{ xnat_upgrade_db_dump_host }}"
+  register: xnat_db_dump_stat
 
 - name: Report the database dump
   ansible.builtin.debug:
     msg: >-
       Dumped database {{ db_server.postgresql_database }} to {{
       xnat_upgrade_db_dump_host }}:{{ xnat_upgrade_db_dump_file }} ({{
-      xnat_db_dump_list.stdout_lines | length }} entries). To roll back: stop
+      xnat_db_dump_stat.stat.size | human_readable }}). To roll back: stop
       Tomcat, rename the database, createdb -O {{ db_server.postgresql_user }}
       {{ db_server.postgresql_database }}, pg_restore -d {{
       db_server.postgresql_database }} the dump, then run the role with the
