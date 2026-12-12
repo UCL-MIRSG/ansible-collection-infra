@@ -64,8 +64,11 @@ cannot yet get a fixed Java build (see `java_minimum_versions` in the
 `java_major_version` is lower, because Java 8 does not start with this option.
 Defaults to `false`.
 
-Tomcat is also restarted when the `install_java` role has upgraded the Java
-package in the same run (the `java_package_upgraded` fact).
+Tomcat is also restarted when Java was updated while it was running: when the
+`install_java` role has upgraded the Java package in the same run (the
+`java_package_upgraded` fact), or when the running Tomcat's JVM has been
+replaced on disk by any package update (for example the `provision` role's
+upgrade of all packages).
 
 ### Tomcat config files
 

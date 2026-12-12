@@ -128,13 +128,37 @@
     force: true
   notify: Restart tomcat
 
-# Tomcat keeps running on the old Java build until it restarts
-- name: Restart Tomcat to use the upgraded Java build
+# A Java update (by install_java, or by a system-wide package upgrade such as
+# the provision role's) replaces the JVM on disk, but a running Tomcat keeps the
+# old one until it restarts. The kernel then shows its executable as deleted.
+- name: Get the Tomcat process
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - show
+      - --property=MainPID
+      - tomcat
+  register: tomcat_main_pid
+  changed_when: false
+
+- name: Check whether Tomcat runs a JVM that has been replaced on disk
+  ansible.builtin.command:
+    argv:
+      - readlink
+      - /proc/{{ tomcat_main_pid.stdout.split('=')[1] }}/exe
+  register: tomcat_jvm_exe
+  changed_when: false
+  failed_when: false
+  when: tomcat_main_pid.stdout.split('=')[1] | int > 0
+
+- name: Restart Tomcat if Java was updated while it was running
   ansible.builtin.debug:
-    msg: The Java package was upgraded, so Tomcat will be restarted
+    msg: Java was updated while Tomcat was running, so Tomcat will be restarted
   changed_when: true
   notify: Restart tomcat
-  when: java_package_upgraded | default(false) | bool
+  when: >-
+    java_package_upgraded | default(false) | bool or tomcat_jvm_exe.stdout |
+    default('') is search(' [(]deleted[)]$')
 
 - name: Noop to restart tomcat
   tags: restart
