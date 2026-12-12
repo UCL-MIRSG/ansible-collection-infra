@@ -59,6 +59,15 @@
     state: stopped
   when: xnat_war_file_check.changed or not deployed_xnat_found.stat.exists
 
+- name: Back up the XNAT database before deploying the new release
+  ansible.builtin.include_tasks: db_dump.yml
+  when:
+    - xnat_war_file_check.changed
+    - >-
+      (xnat_upgrade_kind == 'major' and xnat_upgrade_db_dump in ['major',
+      'always']) or (xnat_upgrade_kind == 'patch' and xnat_upgrade_db_dump ==
+      'always')
+
 # Tomcat will not redeploy a WAR file that has already been expanded, even if
 # the WAR file changes. We need to clear out the existing deployment.
 - name: Remove existing XNAT deployment because of updated WAR file

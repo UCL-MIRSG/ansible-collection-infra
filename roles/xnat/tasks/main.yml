@@ -23,6 +23,10 @@
     mode: "0600"
   when: postgresql_use_ssl
 
+- name: Check the XNAT upgrade is allowed
+  ansible.builtin.include_tasks: upgrade_check.yml
+  when: xnat_upgrade_kind is not defined
+
 - name: Install the OpenCV native library
   ansible.builtin.include_tasks: opencv.yml
   when: xnat_opencv_enabled

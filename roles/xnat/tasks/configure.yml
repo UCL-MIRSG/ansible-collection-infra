@@ -20,20 +20,48 @@
     validate_certs: "{{ ssl.validate_certs }}"
   register: _result
   until: _result.status == 200
-  retries: 10
-  delay: 30
+  retries: "{{ xnat_start_retries }}"
+  delay: "{{ xnat_start_delay }}"
 
-# XNAT initially creates a default admin account with a default password.
-# On the first run, we change the default admin password, then use this account to create a service user, and then disable the default admin account.
+# On an existing server the service admin can log in as soon as XNAT answers.
+# On a new server XNAT creates its default admin account a little after it
+# starts answering, so wait for that account rather than for a fixed time.
+- name: Check whether the service admin can log in
+  ansible.builtin.uri:
+    url: "{{ web_server.url }}/xapi/siteConfig/buildInfo"
+    user: "{{ xnat_service_admin.username }}"
+    password: "{{ xnat_service_admin.password }}"
+    method: GET
+    validate_certs: "{{ ssl.validate_certs }}"
+    status_code: 200, 401
+  register: xnat_service_admin_login
 
-# Some times the default admin hasn't finished creating even after tomcat has started
-# Add a delay here to give the admin account a chance to be created
-# Note, this issue only seems to happen in CI
-- name: Wait for Admin account creation
-  become: false
-  ansible.builtin.wait_for:
-    timeout: "{{ xnat_wait_for_tomcat | default(0) }}"
-  delegate_to: localhost
+- name: Assert XNAT is running the expected release
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      xnat_service_admin_login.json.version | string == xnat_version | string
+    fail_msg: >-
+      XNAT reports version {{ xnat_service_admin_login.json.version }}, but
+      xnat_version is {{ xnat_version }}. Check the Tomcat and XNAT logs.
+  when: xnat_service_admin_login.status == 200
+
+- name: Wait for XNAT to create its default admin account
+  ansible.builtin.uri:
+    url: "{{ web_server.url }}/xapi/siteConfig"
+    user: admin
+    password: admin
+    method: GET
+    validate_certs: "{{ ssl.validate_certs }}"
+    status_code: 200, 401
+  register: _result
+  until: _result.status == 200
+  retries: 12
+  delay: 5
+  # After a partly completed first run the default password is already
+  # changed: carry on and let the tasks below sort it out.
+  failed_when: false
+  when: xnat_service_admin_login.status != 200
 
 # First, test if the default admin password needs to be changed.
 # To do this, first request a restricted page using the default admin credentials.
