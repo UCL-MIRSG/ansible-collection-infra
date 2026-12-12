@@ -36,6 +36,24 @@
   ansible.builtin.include_tasks: ssl_enabled.yml
   when: nginx_use_ssl
 
+- name: Create the maintenance page directory
+  ansible.builtin.file:
+    path: "{{ nginx_maintenance_dir }}"
+    state: directory
+    owner: "{{ nginx_owner }}"
+    group: "{{ nginx_group }}"
+    mode: "0755"
+  when: nginx_maintenance_page_enabled
+
+- name: Copy the maintenance page
+  ansible.builtin.template:
+    src: maintenance.html.j2
+    dest: "{{ nginx_maintenance_dir }}/index.html"
+    owner: "{{ nginx_owner }}"
+    group: "{{ nginx_group }}"
+    mode: "0644"
+  when: nginx_maintenance_page_enabled
+
 - name: Copy nginx config file
   ansible.builtin.template:
     src: "{{ nginx_conf_template }}"

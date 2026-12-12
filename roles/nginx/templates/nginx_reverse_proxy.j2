@@ -91,6 +91,18 @@ http {
 {% endif %}
 
 
+{% if nginx_maintenance_page_enabled %}
+    # Who still reaches the upstream while the maintenance page is on: this
+    # server (so playbooks can check the service) and nginx_maintenance_bypass_ips
+    geo $maintenance_bypass {
+        default 0;
+{% for ip in (['127.0.0.1', '::1'] + ansible_facts['all_ipv4_addresses'] | default([])
+              + nginx_maintenance_bypass_ips) | unique %}
+        {{ ip }} 1;
+{% endfor %}
+    }
+
+{% endif %}
     # Default server block for connections that do not match the expected host names.
     # Note that nginx only uses server_name for disambiguation purposes; if
     # there is no matching server_name then nginx will use the default_server
@@ -183,6 +195,28 @@ http {
 </body>
 </html>
 ';
+        }
+
+{% endif %}
+{% if nginx_maintenance_page_enabled %}
+        # Maintenance page: on while {{ nginx_maintenance_flag_file }} exists, and
+        # instead of nginx's own errors when the upstream is down
+        set $maintenance 0;
+        if (-f {{ nginx_maintenance_flag_file }}) {
+            set $maintenance 1;
+        }
+        if ($maintenance_bypass) {
+            set $maintenance 0;
+        }
+        if ($maintenance) {
+            return 503;
+        }
+        error_page 502 503 504 @maintenance;
+        location @maintenance {
+            root {{ nginx_maintenance_dir }};
+            rewrite ^ /index.html break;
+            add_header Retry-After 300 always;
+            add_header Cache-Control "no-store" always;
         }
 
 {% endif %}

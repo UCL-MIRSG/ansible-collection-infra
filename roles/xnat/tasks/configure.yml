@@ -58,6 +58,12 @@
       is {{ xnat_version }}. Check the Tomcat and XNAT logs.
   when: xnat_service_admin_login.status == 200
 
+- name: Remove the maintenance page now XNAT is back
+  ansible.builtin.file:
+    path: "{{ xnat_maintenance_flag_file }}"
+    state: absent
+  when: xnat_maintenance_flag is defined and xnat_maintenance_flag is changed
+
 - name: Wait for XNAT to create its default admin account
   ansible.builtin.uri:
     url: "{{ web_server.url }}/xapi/siteConfig"

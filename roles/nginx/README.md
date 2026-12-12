@@ -87,6 +87,32 @@ variables:
 | `nginx_diffie_helman_size_bits` | Bit size for OpenSSL Diffie-Hellman Parameters. Defaults to `4096`                        |
 | `nginx_dh_params_file`          | Path to write the Diffie-Hellman Parameters to. Defaults to `"/etc/nginx/ssl/dhparam.pem` |
 
+### Maintenance page
+
+Off by default. With `nginx_maintenance_page_enabled: true`, nginx answers every
+request with `503` and a static maintenance page while
+`nginx_maintenance_flag_file` exists, and shows the same page in place of its
+own `502`/`504` errors while the upstream is down (for example while Tomcat
+restarts). Requests from the server itself and from
+`nginx_maintenance_bypass_ips` still reach the upstream, so playbooks can check
+the service and admins can test it. If a load balancer sits in front of nginx,
+add its address to the bypass list only if it shouldn't see the page.
+
+| Name                             | Description                                                                                                                         |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `nginx_maintenance_page_enabled` | Whether to configure the maintenance page. Defaults to `false`                                                                      |
+| `nginx_maintenance_dir`          | Where the page lives; must be inside the nginx configuration directory (the EL7 container sees only that). `/etc/nginx/maintenance` |
+| `nginx_maintenance_flag_file`    | The page is on while this file exists. Defaults to `<nginx_maintenance_dir>/on`                                                     |
+| `nginx_maintenance_title`        | Page title and heading. Defaults to `Down for maintenance`                                                                          |
+| `nginx_maintenance_message`      | Text of the page                                                                                                                    |
+| `nginx_maintenance_bypass_ips`   | Extra addresses or CIDR ranges that still reach the upstream. Defaults to `[]`                                                      |
+
+Turn it on and off by hand with `touch` / `rm` of the flag file; no reload is
+needed. The `xnat` role does this itself during an XNAT upgrade when
+`xnat_maintenance_page: true`: it creates the flag before stopping Tomcat and
+removes it once XNAT reports the expected version. If the run fails, the page
+stays up until you remove the flag.
+
 ## Dependencies
 
 You will need to install the following collections before using
