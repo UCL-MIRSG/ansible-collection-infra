@@ -47,3 +47,6 @@ nginx_new_ssl_certificate:
   certificate_filename: "{{ nginx_ssl_cert_file }}"
   provider: selfsigned
   selfsigned_not_after: +3650d
+
+# Exercise the maintenance page (verify turns it on and off)
+nginx_maintenance_page_enabled: true

@@ -93,10 +93,14 @@ http {
 
 {% if nginx_maintenance_page_enabled %}
     # Who still reaches the upstream while the maintenance page is on: this
-    # server (so playbooks can check the service) and nginx_maintenance_bypass_ips
+    # server (loopback and its primary addresses, so playbooks can check the
+    # service) and nginx_maintenance_bypass_ips
     geo $maintenance_bypass {
         default 0;
-{% for ip in (['127.0.0.1', '::1'] + ansible_facts['all_ipv4_addresses'] | default([])
+{% for ip in (['127.0.0.1', '::1']
+              + [ansible_facts['default_ipv4']['address'] | default(omit),
+                 ansible_facts['default_ipv6']['address'] | default(omit)]
+                | reject('equalto', omit) | list
               + nginx_maintenance_bypass_ips) | unique %}
         {{ ip }} 1;
 {% endfor %}

@@ -93,10 +93,11 @@ Off by default. With `nginx_maintenance_page_enabled: true`, nginx answers every
 request with `503` and a static maintenance page while
 `nginx_maintenance_flag_file` exists, and shows the same page in place of its
 own `502`/`504` errors while the upstream is down (for example while Tomcat
-restarts). Requests from the server itself and from
-`nginx_maintenance_bypass_ips` still reach the upstream, so playbooks can check
-the service and admins can test it. If a load balancer sits in front of nginx,
-add its address to the bypass list only if it shouldn't see the page.
+restarts). Requests from the server itself (loopback and its primary IPv4 and
+IPv6 addresses) and from `nginx_maintenance_bypass_ips` still reach the
+upstream, so playbooks can check the service and admins can test it. If a load
+balancer sits in front of nginx, add its address to the bypass list only if it
+shouldn't see the page.
 
 | Name                             | Description                                                                                                                         |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
