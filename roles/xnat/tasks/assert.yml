@@ -8,6 +8,15 @@
 # https://github.com/NrgXnat/xnat-pipeline-engine/releases/tag/1.9.0
 # XNAT < 1.9.3.0 needs pipeline engine < 1.9.0.
 #
+# Inventories don't need to set java_major_version for XNAT hosts: it follows
+# xnat_version. The fact lasts for the whole run, so install_java and tomcat in
+# later plays use it too.
+- name: Use the Java release that matches the XNAT release, unless set
+  ansible.builtin.set_fact:
+    java_major_version: >-
+      {{ 21 if xnat_version is version('1.10', '>=') else 8 }}
+  when: java_major_version is not defined
+
 - name: Check the XNAT component versions are a supported combination
   vars:
     xnat_is_1_10: "{{ xnat_version is version('1.10', '>=') }}"
