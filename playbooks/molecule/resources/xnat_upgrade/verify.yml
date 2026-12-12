@@ -44,6 +44,8 @@
   gather_facts: false
   vars:
     xnat_url: http://localhost:8080
+  # Send credentials with the first request: after a 401 challenge, uri resends
+  # an upload with an empty body
   module_defaults:
     ansible.builtin.uri:
       user: "{{ xnat_service_admin.username }}"

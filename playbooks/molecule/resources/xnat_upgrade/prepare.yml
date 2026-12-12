@@ -14,12 +14,17 @@
   gather_facts: false
   vars:
     xnat_url: http://localhost:8080
+  # Send credentials with the first request: after a 401 challenge, uri resends
+  # an upload with an empty body
+  module_defaults:
+    ansible.builtin.uri:
+      user: "{{ xnat_service_admin.username }}"
+      password: "{{ xnat_service_admin.password }}"
+      force_basic_auth: true
   tasks:
     - name: Create a project
       ansible.builtin.uri:
         url: "{{ xnat_url }}/data/projects/UPG?name=Upgrade&secondary_ID=UPG"
-        user: "{{ xnat_service_admin.username }}"
-        password: "{{ xnat_service_admin.password }}"
         method: PUT
         status_code:
           - 200
@@ -45,8 +50,6 @@
         url: >-
           {{ xnat_url
           }}/data/services/import?import-handler=DICOM-zip&PROJECT_ID=UPG&SUBJECT_ID=SUBJ_pre&EXPT_LABEL=SESS_pre&dest=/archive
-        user: "{{ xnat_service_admin.username }}"
-        password: "{{ xnat_service_admin.password }}"
         method: POST
         src: "{{ upgrade_data_dir.path }}/session.zip"
         headers:
