@@ -84,10 +84,37 @@
               }
           }
 
+    # Use the JDK that `java` (and so Tomcat) runs, whatever the inventory says
+    - name: Find the Java that Tomcat runs
+      ansible.builtin.command:
+        argv:
+          - readlink
+          - -f
+          - /etc/alternatives/java
+      register: opencv_java_binary
+      changed_when: false
+
+    - name: Get the Java version
+      ansible.builtin.command:
+        argv:
+          - "{{ opencv_java_binary.stdout }}"
+          - -version
+      register: opencv_java_version
+      changed_when: false
+
+    - name: Work out the Java major version
+      ansible.builtin.set_fact:
+        opencv_java_major: >-
+          {{ (opencv_java_version.stderr | regex_search('version "1\.([0-9]+)',
+          '\1')
+              or opencv_java_version.stderr | regex_search('version "([0-9]+)',
+          '\1'))
+             | first }}
+
     - name: Compile the OpenCV check
       ansible.builtin.command:
         argv:
-          - /usr/lib/jvm/temurin-{{ java_major_version }}-jdk/bin/javac
+          - "{{ opencv_java_binary.stdout | dirname }}/javac"
           - -d
           - "{{ opencv_check_dir.path }}"
           - "{{ opencv_check_dir.path }}/LoadOpenCV.java"
@@ -128,7 +155,7 @@
           - "{{ opencv_check_dir.path }}"
           - LoadOpenCV
       changed_when: false
-      when: java_major_version | int >= 9
+      when: opencv_java_major | int >= 9
 
     - name: Remove the temporary directory for the OpenCV check
       ansible.builtin.file:
