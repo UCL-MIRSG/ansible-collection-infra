@@ -1,0 +1,60 @@
+---
+- name: Prepare the containers
+  ansible.builtin.import_playbook: ../shared/prepare.yml
+
+- name: Install the XNAT release to upgrade from
+  ansible.builtin.import_playbook: mirsg.infrastructure.install_xnat
+  vars:
+    xnat_version: "{{ xnat_upgrade_from_version }}"
+    xnat_server_specific_plugin_urls:
+      "{{ xnat_upgrade_from_server_specific_plugin_urls }}"
+
+- name: Add data to the XNAT to upgrade
+  hosts: localhost
+  gather_facts: false
+  vars:
+    xnat_url: http://localhost:8080
+  tasks:
+    - name: Create a project
+      ansible.builtin.uri:
+        url: "{{ xnat_url }}/data/projects/UPG?name=Upgrade&secondary_ID=UPG"
+        user: "{{ xnat_service_admin.username }}"
+        password: "{{ xnat_service_admin.password }}"
+        method: PUT
+        status_code:
+          - 200
+          - 201
+
+    - name: Create a temporary directory for test data
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: xnat_upgrade
+      register: upgrade_data_dir
+
+    - name: Make a small DICOM session
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ playbook_dir }}/files/tiny_dicom.py"
+          - "{{ upgrade_data_dir.path }}/session.zip"
+          - "3"
+      changed_when: true
+
+    - name: Upload the session to the archive
+      ansible.builtin.uri:
+        url: >-
+          {{ xnat_url
+          }}/data/services/import?import-handler=DICOM-zip&PROJECT_ID=UPG&SUBJECT_ID=SUBJ_pre&EXPT_LABEL=SESS_pre&dest=/archive
+        user: "{{ xnat_service_admin.username }}"
+        password: "{{ xnat_service_admin.password }}"
+        method: POST
+        src: "{{ upgrade_data_dir.path }}/session.zip"
+        headers:
+          Content-Type: application/zip
+        status_code: 200
+        timeout: 120
+
+    - name: Remove the temporary directory for test data
+      ansible.builtin.file:
+        path: "{{ upgrade_data_dir.path }}"
+        state: absent

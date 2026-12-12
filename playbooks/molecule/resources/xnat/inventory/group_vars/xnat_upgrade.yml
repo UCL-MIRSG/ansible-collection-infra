@@ -1,0 +1,11 @@
+---
+# The upgrade scenario installs XNAT 1.9 in prepare (with these settings), adds
+# data, then converges to the XNAT 1.10 settings in group_vars/xnat_1_10.yml.
+xnat_upgrade_from_version: 1.9.3.10
+xnat_upgrade_from_server_specific_plugin_urls:
+  - https://github.com/NrgXnat/container-service/releases/download/3.8.1/container-service-3.8.1-fat.jar
+  - https://github.com/NrgXnat/batch-launch-plugin/releases/download/0.8.0/batch-launch-0.8.0-xpl.jar
+  - https://github.com/VUIIS/dax/raw/main/misc/xnat-plugins/dax-plugin-genProcData-1.4.2.jar
+
+# The converge is the 1.9 -> 1.10 upgrade
+xnat_allow_major_upgrade: true

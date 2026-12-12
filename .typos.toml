@@ -1,2 +1,4 @@
 [default.extend-words]
 OME = "OME"
+# DICOM value representation "Person Name"
+PN = "PN"
