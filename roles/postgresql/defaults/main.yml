@@ -24,6 +24,11 @@ postgresql_install:
   yum_package: "{{ postgresql_package_name }}-server"
   yum_contrib_package: "{{ postgresql_package_name }}-contrib"
 
+# Keep only the PGDG repository for postgresql_version enabled (plus pgdg-common).
+# The repository package enables one per version; on EL7, 12 and 13 return 410 Gone.
+postgresql_pgdg_only_installed_version: true
+postgresql_pgdg_repo_file: /etc/yum.repos.d/pgdg-redhat-all.repo
+
 # mirsg.postgresql - general setup
 postgresql:
   owner: postgres
