@@ -7,11 +7,18 @@ collection can be used to configure infrastructure for deploying XNAT and OMERO.
 
 ### Playbooks
 
-| Name                                                         | Description                                                                                   |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| [setup_user_accounts.yml](playbooks/setup_user_accounts.yml) | Create OS user accounts a group of servers `target`, which defaults to `all`.                 |
-| [install_monitoring.yml](playbooks/install_monitoring.yml)   | Configure a host to collect metrics from client machines.                                     |
-| [install_xnat.yml](playbooks/install_xnat.yml)               | Install XNAT on two-tier infrastructure with XNAT Container Service (Docker host and client). |
+| Name                                                             | Description                                                                                               |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [install_xnat.yml](playbooks/install_xnat.yml)                   | Install or upgrade XNAT on two-tier infrastructure with XNAT Container Service (Docker host and client).  |
+| [install_omero.yml](playbooks/install_omero.yml)                 | Install OMERO.server and OMERO.web with a PostgreSQL database server.                                     |
+| [install_nginx.yml](playbooks/install_nginx.yml)                 | Install and configure nginx on the XNAT web servers.                                                      |
+| [install_monitoring.yml](playbooks/install_monitoring.yml)       | Configure a host to collect metrics from client machines.                                                 |
+| [restart_xnat_or_omero.yml](playbooks/restart_xnat_or_omero.yml) | Check storage is mounted, then restart PostgreSQL and the XNAT or OMERO services.                         |
+| [setup_user_accounts.yml](playbooks/setup_user_accounts.yml)     | Create OS user accounts a group of servers `target`, which defaults to `all`.                             |
+| [upgrade_postgresql.yml](playbooks/upgrade_postgresql.yml)       | Upgrade PostgreSQL to a new major version on the database server, stopping the web service while it runs. |
+
+To upgrade XNAT from 1.9 to 1.10, see
+[Upgrading XNAT 1.9 to 1.10](docs/xnat-1.10-upgrade.md).
 
 ## Supported versions
 
@@ -132,12 +139,11 @@ python -m pip install molecule 'molecule-plugins[docker]' docker
 
 Each role has its own Molecule configuration, which can be found it the
 `molecule/` folder of each role. Molecule base configurations are used to reduce
-to amount of duplication in the setup for testing each role. There are two base
-configurations that correspond to two
+the amount of duplication in the setup for testing each role. There are three
+base configurations, one for each operating system the
 [Molecule scenarios](https://ansible.readthedocs.io/projects/molecule/configuration/#scenario)
-one for testing on CentOS 7 and another for testing on RockyLinux 9. The base
-configurations are in the
-`ansible_collections/mirsg/infrastructure/molecule_configs` folder.
+test on: CentOS 7, RockyLinux 9 and AlmaLinux 10. The base configurations are in
+the `ansible_collections/mirsg/infrastructure/molecule_configs` folder.
 
 To run the tests for a specific role, first navigate the the role directory,
 e.g.
@@ -165,10 +171,11 @@ This command will:
 - run `molecule/verify.yml` playbook (if it exists) to perform verification
 - destroy the CentOS 7 container
 
-To run the tests on Rocky 9 instead:
+To run the tests on Rocky 9 or Alma 10 instead:
 
 ```shell
 molecule --base-config ../../molecule_configs/rocky9_base_config.yml test --scenario rocky9
+molecule --base-config ../../molecule_configs/alma10_base_config.yml test --scenario alma10
 ```
 
 ### Inspecting the Container
