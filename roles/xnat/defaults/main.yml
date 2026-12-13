@@ -92,6 +92,13 @@ xnat_plugin_urls:
 xnat_plugin_bundle_urls: [] # yamllint disable-line rule:brackets
 xnat_plugin_packages: [] # yamllint disable-line rule:brackets
 xnat_server_specific_plugin_urls: [] # yamllint disable-line rule:brackets
+
+# Site-wide PET/MR session handling (XNAT before 1.10 only; 1.10.1 removed it).
+# Left unset, the role doesn't touch the setting, so a value chosen in XNAT's
+# admin pages is kept. Set it to manage the setting from the inventory, e.g.
+# separate (split PET/MR sessions into PET and MR) or pet:
+# xnat_sitewide_petmr: separate
+
 xnat_server_specific_plugin_packages: [] # yamllint disable-line rule:brackets
 
 # Path to server logo file
