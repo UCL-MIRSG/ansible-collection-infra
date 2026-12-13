@@ -1,7 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <Server port="{{ tomcat_shutdown_port }}" shutdown="SHUTDOWN">
   <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+{% if tomcat_native_enabled | bool %}
   <Listener className="org.apache.catalina.core.AprLifecycleListener" SSLEngine="on" />
+{% endif %}
   {% if tomcat_version.split('.')[0] == "7" %}
   <Listener className="org.apache.catalina.core.JasperListener" />
   {% endif %}
