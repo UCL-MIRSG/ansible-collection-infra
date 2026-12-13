@@ -1,0 +1,128 @@
+---
+# Settings for the MFA plugin, through its REST API. Notes from testing 1.5.0:
+# - once MFA is required, password logins (also REST basic auth) of users who
+#   aren't exempt are redirected to the MFA page; alias tokens still work;
+# - changing either requirement resets every exemption, and exemptions can
+#   only be set while MFA is required.
+# So when the requirements change, the role takes an alias token for the
+# service admin first and uses it to exempt the accounts again.
+
+- name: Get the MFA settings
+  ansible.builtin.uri:
+    url: "{{ web_server.url }}/xapi/mfa/preference"
+    user: "{{ xnat_service_admin.username }}"
+    password: "{{ xnat_service_admin.password }}"
+    force_basic_auth: true
+    validate_certs: "{{ ssl.validate_certs }}"
+  register: xnat_mfa_current
+
+- name: Set the preferred MFA method
+  ansible.builtin.uri:
+    url:
+      "{{ web_server.url }}/xapi/mfa/preferred/{{ xnat_mfa_preferred_method
+      }}?switchAll=false"
+    user: "{{ xnat_service_admin.username }}"
+    password: "{{ xnat_service_admin.password }}"
+    force_basic_auth: true
+    method: POST
+    validate_certs: "{{ ssl.validate_certs }}"
+  when: xnat_mfa_current.json['mfa.preferred'] != xnat_mfa_preferred_method
+  changed_when: true
+
+- name: Set the email backup options
+  ansible.builtin.uri:
+    url:
+      "{{ web_server.url }}/xapi/mfa/emailbackup?emailBackup={{
+      xnat_mfa_email_backup | bool | lower }}&mfaAdminEmailNotification={{
+      xnat_mfa_admin_email_notification | bool | lower }}"
+    user: "{{ xnat_service_admin.username }}"
+    password: "{{ xnat_service_admin.password }}"
+    force_basic_auth: true
+    method: POST
+    validate_certs: "{{ ssl.validate_certs }}"
+  when: >-
+    xnat_mfa_current.json.emailBackupEnabled != xnat_mfa_email_backup | bool or
+    xnat_mfa_current.json.mfaAdminEmailNotificationEnabled !=
+    xnat_mfa_admin_email_notification | bool
+  changed_when: true
+
+- name: Work out whether the MFA requirements change
+  ansible.builtin.set_fact:
+    xnat_mfa_requirements_change: >-
+      {{ xnat_mfa_current.json.requireMfa != xnat_mfa_require_for_users | bool
+      or xnat_mfa_current.json.requireAdminMfa != xnat_mfa_require_for_admins |
+      bool }}
+    xnat_mfa_required: >-
+      {{ xnat_mfa_require_for_users | bool or xnat_mfa_require_for_admins | bool
+      }}
+
+- name: Get an alias token for the service admin
+  ansible.builtin.uri:
+    url: "{{ web_server.url }}/data/services/tokens/issue"
+    user: "{{ xnat_service_admin.username }}"
+    password: "{{ xnat_service_admin.password }}"
+    force_basic_auth: true
+    validate_certs: "{{ ssl.validate_certs }}"
+  register: xnat_mfa_token
+  no_log: true
+  when: xnat_mfa_requirements_change | bool and xnat_mfa_required | bool
+
+- name: Set who must use MFA
+  ansible.builtin.uri:
+    url:
+      "{{ web_server.url }}/xapi/mfa/configure?requireMfa={{
+      xnat_mfa_require_for_users | bool | lower }}&requireAdminMfa={{
+      xnat_mfa_require_for_admins | bool | lower }}"
+    user: "{{ xnat_service_admin.username }}"
+    password: "{{ xnat_service_admin.password }}"
+    force_basic_auth: true
+    method: POST
+    validate_certs: "{{ ssl.validate_certs }}"
+  when: xnat_mfa_requirements_change | bool
+  changed_when: true
+
+- name: Exempt accounts from MFA
+  when: xnat_mfa_required | bool
+  vars:
+    xnat_mfa_auth_user: >-
+      {{ xnat_mfa_token.json.alias if xnat_mfa_token.json is defined else
+      xnat_service_admin.username }}
+    xnat_mfa_auth_password: >-
+      {{ xnat_mfa_token.json.secret if xnat_mfa_token.json is defined else
+      xnat_service_admin.password }}
+  block:
+    - name: Get the accounts exempt from MFA
+      ansible.builtin.uri:
+        url: "{{ web_server.url }}/xapi/mfa/exempted"
+        user: "{{ xnat_mfa_auth_user }}"
+        password: "{{ xnat_mfa_auth_password }}"
+        force_basic_auth: true
+        validate_certs: "{{ ssl.validate_certs }}"
+      register: xnat_mfa_exempted
+
+    - name: Exempt the service admin and xnat_mfa_exempt_users from MFA
+      ansible.builtin.uri:
+        url: "{{ web_server.url }}/xapi/mfa/exempt/{{ item }}/true"
+        user: "{{ xnat_mfa_auth_user }}"
+        password: "{{ xnat_mfa_auth_password }}"
+        force_basic_auth: true
+        method: POST
+        validate_certs: "{{ ssl.validate_certs }}"
+      loop: >-
+        {{ ([xnat_service_admin.username] + xnat_mfa_exempt_users) | unique |
+        difference(xnat_mfa_exempted.json.exempted_users | default([]) |
+        selectattr('mfaExempted') | map(attribute='username')) }}
+      changed_when: true
+
+  always:
+    - name: Invalidate the alias token
+      ansible.builtin.uri:
+        url:
+          "{{ web_server.url }}/data/services/tokens/invalidate/{{
+          xnat_mfa_token.json.alias }}/{{ xnat_mfa_token.json.secret }}"
+        user: "{{ xnat_mfa_auth_user }}"
+        password: "{{ xnat_mfa_auth_password }}"
+        force_basic_auth: true
+        validate_certs: "{{ ssl.validate_certs }}"
+      no_log: true
+      when: xnat_mfa_token.json is defined

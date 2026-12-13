@@ -41,3 +41,24 @@
           xnat_is_1_9_3 else 'below' }} 1.9.0, but xnat_pipeline_version is {{
           xnat_pipeline_version }}.
       when: xnat_pipeline_engine_enabled
+
+- name: Assert the MFA plugin supports the XNAT version
+  ansible.builtin.assert:
+    quiet: true
+    that: >-
+      xnat_version is version('1.10', '<') or xnat_mfa_allow_untested_xnat |
+      bool
+    fail_msg: >-
+      MFA plugin {{ xnat_mfa_version }} doesn't support XNAT {{ xnat_version }}
+      (no released version supports 1.10 yet). Set xnat_mfa_allow_untested_xnat
+      to true only to test it.
+  when: xnat_mfa_enabled | bool
+
+- name: Assert the MFA method is one the plugin supports
+  ansible.builtin.assert:
+    quiet: true
+    that: xnat_mfa_preferred_method in ['GoogleAuthenticator', 'Email']
+    fail_msg: >-
+      xnat_mfa_preferred_method must be GoogleAuthenticator or Email, not {{
+      xnat_mfa_preferred_method }}.
+  when: xnat_mfa_enabled | bool
