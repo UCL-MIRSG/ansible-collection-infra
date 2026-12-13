@@ -135,7 +135,10 @@ xnat_mfa_admin_email_notification: false
 # Accounts that sign in with only a password, such as service accounts used by
 # scripts. Users that don't exist yet can be listed too (for example LDAP users
 # before their first login). The role always exempts the service admin, which
-# it uses for its own REST calls. It never removes exemptions made in XNAT.
+# it uses for its own REST calls. It never removes exemptions made in XNAT,
+# and puts them back when changing the requirements makes the plugin clear
+# them (except admins' exemptions when admins didn't have to use MFA before:
+# the plugin exempts all admins then, so these can't be told apart).
 xnat_mfa_exempt_users: [] # yamllint disable-line rule:brackets
 xnat_server_specific_plugin_packages: [] # yamllint disable-line rule:brackets
 
