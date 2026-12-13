@@ -1,13 +1,22 @@
 ---
 # handlers file for postgresql
+# Handlers run in the order listed here: contexts first, then restart, then
+# reload (a reload after a restart is harmless).
+- name: Restore selinux contexts
+  ansible.builtin.command: restorecon -R -v {{ postgresql.base_directory }}
+  register: restore_selinux_contexts
+  changed_when:
+    - "'restorecon reset' in restore_selinux_contexts.stdout"
+
 - name: Restart postgresql
   tags: restart
   ansible.builtin.service:
     name: "{{ postgresql_service.name }}"
     state: restarted
 
-- name: Restore selinux contexts
-  ansible.builtin.command: restorecon -R -v {{ postgresql.base_directory }}
-  register: restore_selinux_contexts
-  changed_when:
-    - "'restorecon reset' in restore_selinux_contexts.stdout"
+# pg_hba.conf changes need only a reload, which keeps existing connections.
+# The systemd module starts the service if it isn't running.
+- name: Reload postgresql
+  ansible.builtin.systemd:
+    name: "{{ postgresql_service.name }}"
+    state: reloaded

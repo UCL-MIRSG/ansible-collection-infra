@@ -74,12 +74,6 @@
     ansible_facts['os_family'] == "RedHat" and
     ansible_facts['distribution_major_version'] is version('7')
 
-- name: Ensure postgresql is not running during configuration change
-  ansible.builtin.service:
-    name: "{{ postgresql_service.name }}"
-    state: stopped
-  changed_when: false
-
 - name: Ensure postgresql service configuration directory exists
   ansible.builtin.file:
     path: "{{ postgresql_service.directory }}"
@@ -96,6 +90,14 @@
     group: root
     mode: "0644"
   register: postgresql_custom_service_config
+  notify: Restart postgresql
+
+# The setup command below reads PGDATA from the unit, so systemd must see the
+# new settings before it runs.
+- name: Reload systemd if the postgresql service configuration changed # noqa: no-handler
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: postgresql_custom_service_config.changed
 
 - name: Ensure postgresql storage subdirectory exists
   ansible.builtin.file:
@@ -183,6 +185,7 @@
     owner: "{{ postgresql.owner }}"
     group: "{{ postgresql.group }}"
     mode: "0640"
+  notify: Reload postgresql
 
 - name: Set postgresql configuration
   ansible.builtin.template:
@@ -191,6 +194,7 @@
     owner: "{{ postgresql.owner }}"
     group: "{{ postgresql.group }}"
     mode: "0640"
+  notify: Restart postgresql
 
 - name: Ensure postgresql configuration include directory exists
   ansible.builtin.file:
@@ -208,6 +212,7 @@
     owner: "{{ postgresql.owner }}"
     group: "{{ postgresql.group }}"
     mode: "0640"
+  notify: Restart postgresql
 
 - name: Noop to restart postgresql
   tags: restart
@@ -243,9 +248,13 @@
   notify: Restore selinux contexts
   when: selinux_enabled
 
+# PostgreSQL keeps running while the configuration is written: stopping it on
+# every run cut off applications that were starting at the time (XNAT's Tomcat
+# is restarted in the play before this one). The handlers restart or reload it
+# only when its configuration changed.
 - name:
-    Ensure that any required restore of selinux contexts happens before postgres
-    starts
+    Ensure that any required restore of selinux contexts and postgresql restart
+    happen before postgres is checked
   ansible.builtin.meta: flush_handlers
 
 - name: Ensure postgresql is running
@@ -253,13 +262,6 @@
     name: "{{ postgresql_service.name }}"
     state: started
     enabled: true
-  changed_when: false
-
-- name: Reload service daemon if custom service config changed # noqa: no-handler
-  ansible.builtin.service:
-    name: "{{ postgresql_service.name }}"
-    state: reloaded
-  when: postgresql_custom_service_config.changed
 
 - name: Configure cron job for automatic postgres backups
   ansible.builtin.include_tasks: configure_cron_backup.yml
