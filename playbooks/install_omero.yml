@@ -71,6 +71,8 @@
     - install-omero
   roles:
     - role: mirsg.infrastructure.omero_server
+    - role: mirsg.infrastructure.redis
+      when: omero_web_redis_enabled | default(false)
     - role: mirsg.infrastructure.omero_web
     - role: mirsg.infrastructure.omero_user
     - role: mirsg.infrastructure.nginx
