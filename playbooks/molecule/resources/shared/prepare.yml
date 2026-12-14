@@ -8,9 +8,13 @@
   gather_facts: true
   tasks:
     - name: Relax MemoryDenyWriteExecute for emulated containers
-      when: >-
-        ansible_facts['processor'] | select('search', 'VirtualApple') | list |
-        length > 0
+      # EL9 has systemd 252 and EL8 239, which don't need this. Restarting
+      # systemd-journald-dev-log.socket fails on EL8.
+      when:
+        - ansible_facts['distribution_major_version'] | int >= 10
+        - >-
+          ansible_facts['processor'] | select('search', 'VirtualApple') | list |
+          length > 0
       block:
         - name: Create the drop-in directory for all services
           ansible.builtin.file:
