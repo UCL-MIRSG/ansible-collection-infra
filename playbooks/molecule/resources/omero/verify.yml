@@ -17,6 +17,45 @@
           - "'nginx' in response.server"
           - response.content is search('OMERO.web')
 
+- name: Verify OMERO.web stores sessions in Redis
+  hosts: omero_server_web
+  gather_facts: true
+  tasks:
+    - name: Get a CSRF token from the OMERO.web API
+      ansible.builtin.uri:
+        url: http://localhost/api/v0/token/
+        return_content: true
+      register: csrf
+
+    - name: Log in to OMERO.web as the service user
+      ansible.builtin.uri:
+        url: http://localhost/api/v0/login/
+        method: POST
+        body_format: form-urlencoded
+        body:
+          username: service_user
+          password: "{{ vault_service_admin_password }}"
+          server: 1
+        headers:
+          X-CSRFToken: "{{ csrf.json.data }}"
+          Cookie: csrftoken={{ csrf.cookies.csrftoken }}
+          Referer: http://localhost/
+        return_content: true
+      register: login
+
+    - name: List OMERO.web sessions in Redis
+      ansible.builtin.command: >-
+        {{ 'valkey-cli' if ansible_facts['distribution_major_version'] | int >=
+        10 else 'redis-cli' }} --scan --pattern *django.contrib.sessions*
+      register: redis_sessions
+      changed_when: false
+
+    - name: Check the login succeeded and its session is in Redis
+      ansible.builtin.assert:
+        that:
+          - login.json.success
+          - redis_sessions.stdout_lines | length > 0
+
 - name: Verify public_user exists and we can email them
   hosts: omero_server_web
   remote_user: omero-server
