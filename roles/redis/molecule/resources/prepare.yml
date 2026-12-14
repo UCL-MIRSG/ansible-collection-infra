@@ -1,0 +1,9 @@
+---
+- name: Setup for redis role
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Install sudo
+      ansible.builtin.package:
+        name: sudo
+        state: present

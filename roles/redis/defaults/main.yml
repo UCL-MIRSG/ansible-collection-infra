@@ -1,0 +1,8 @@
+---
+# EL10 replaced Redis with Valkey, a fork that speaks the same protocol and
+# listens on the same port, so use whichever the distribution provides
+redis_server_name: >-
+  {{ 'valkey' if ansible_facts['distribution_major_version'] | int >= 10 else
+  'redis' }}
+redis_package: "{{ redis_server_name }}"
+redis_service: "{{ redis_server_name }}"

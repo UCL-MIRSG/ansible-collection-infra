@@ -1,0 +1,11 @@
+---
+- name: Install the Redis server
+  ansible.builtin.package:
+    name: "{{ redis_package }}"
+    state: present
+
+- name: Enable and start the Redis server
+  ansible.builtin.service:
+    name: "{{ redis_service }}"
+    enabled: true
+    state: started
