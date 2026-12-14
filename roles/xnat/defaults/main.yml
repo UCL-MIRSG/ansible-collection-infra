@@ -130,7 +130,11 @@ xnat_mfa_require_for_users: false
 xnat_mfa_require_for_admins: false
 # GoogleAuthenticator (an authenticator app, TOTP) or Email (needs working mail)
 xnat_mfa_preferred_method: GoogleAuthenticator
+# Offer "receive a code by email" when the authenticator app isn't to hand. It
+# lasts for that login only.
 xnat_mfa_email_backup: true
+# Email the site admin address when someone takes that email fallback (not when
+# a user's chosen method is email). The plugin's own default is on.
 xnat_mfa_admin_email_notification: false
 # Accounts that sign in with only a password, such as service accounts used by
 # scripts. Users that don't exist yet can be listed too (for example LDAP users

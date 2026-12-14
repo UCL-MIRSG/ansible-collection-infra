@@ -73,6 +73,8 @@
         force_basic_auth: true
         validate_certs: "{{ ssl.validate_certs }}"
       register: xnat_mfa_exempted_before
+      # The response holds users' TOTP secrets
+      no_log: true
 
     - name: Get the site admins
       ansible.builtin.uri:
@@ -140,6 +142,8 @@
         force_basic_auth: true
         validate_certs: "{{ ssl.validate_certs }}"
       register: xnat_mfa_exempted
+      # The response holds users' TOTP secrets
+      no_log: true
 
     - name: Exempt the service admin, xnat_mfa_exempt_users and kept accounts
       ansible.builtin.uri:
@@ -155,6 +159,8 @@
         difference(xnat_mfa_exempted.json.exempted_users | default([]) |
         selectattr('mfaExempted') | map(attribute='username')) }}
       changed_when: true
+      # Each response holds the user's TOTP secret (in the QR code URL)
+      no_log: true
 
   always:
     - name: Invalidate the alias token
