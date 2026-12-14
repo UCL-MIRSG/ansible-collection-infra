@@ -45,6 +45,10 @@ omero_web_apps_config_set: {}
 omero_web_apps_config_name: omero-web-apps
 # yamllint enable rule:braces rule:brackets
 
+# Optionally store OMERO.web sessions and cache in Redis instead of files.
+omero_web_redis_enabled: false
+omero_web_redis_url: redis://127.0.0.1:6379/0
+
 _omero_web_python_tag: cp{{ omero_web_python_version | replace('.', '') }}
 omero_web_python_requirements_ice_package: >-
   https://github.com/glencoesoftware/zeroc-ice-py-linux-x86_64/releases/download/20261109/zeroc_ice-3.6.5-{{
@@ -52,8 +56,8 @@ omero_web_python_requirements_ice_package: >-
 omero_web_python_requirements:
   - "{{ omero_web_python_requirements_ice_package }}"
   - >-
-    omero-web{{ (omero_web_release == 'present') | ternary('', '==' +
-    omero_web_release) }}
+    omero-web{{ omero_web_redis_enabled | ternary('[redis]', '') }}{{
+    (omero_web_release == 'present') | ternary('', '==' + omero_web_release) }}
   - redis
   - tzdata
 
