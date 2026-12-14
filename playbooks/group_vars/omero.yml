@@ -83,6 +83,9 @@ omero_web_apps_config_append:
 
 omero_web_default_config:
   omero.web.viewer.view: omero_iviewer.views.index
+  omero.web.wsgi_workers: "{{ ansible_facts['processor_vcpus'] * 2 + 1 }}"
+
+omero_web_redis_enabled: true
 
 omero_web_config_set:
   "{{ omero_web_default_config |
