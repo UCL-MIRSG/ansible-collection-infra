@@ -12,3 +12,7 @@ install_python:
   pip_packages:
     - cryptography
     - docker
+
+# The thumbnail microservice needs Java 11+, so it isn't enabled on the Java 8
+# EL8 scenario, which tests that nginx falls back to OMERO.web
+omero_ms_thumbnail_enabled: true
