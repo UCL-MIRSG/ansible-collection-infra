@@ -1,6 +1,14 @@
 upstream omeroweb {
     server 127.0.0.1:4080 fail_timeout=0;
 }
+{# The port default matches the omero_ms_thumbnail role's default.
+   install_nginx.yml doesn't load that role, so it's repeated here. #}
+{% if omero_ms_thumbnail_enabled | default(false) %}
+
+upstream omero_ms_thumbnail {
+    server 127.0.0.1:{{ omero_ms_thumbnail_port | default(8082) }} fail_timeout=0 max_fails=0;
+}
+{% endif %}
 
 {% if nginx_use_ssl %}
 server {
@@ -60,6 +68,21 @@ server {
         proxy_buffering off;
         proxy_pass http://omeroweb;
     }
+{# The microservice checks the OMERO.web session on every request. Don't add
+   an nginx cache here unless its key includes the session cookie. Without
+   it these requests fall through to OMERO.web. The X-OMERO-Microservice
+   header shows which service answered. #}
+{% if omero_ms_thumbnail_enabled | default(false) %}
+
+    # Thumbnails, served by omero-ms-thumbnail
+    location ~ ^/(webgateway|webclient)/(render_thumbnail|render_birds_eye_view|get_thumbnails)/ {
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Host $http_host;
+        proxy_pass http://omero_ms_thumbnail;
+        add_header X-OMERO-Microservice thumbnail always;
+    }
+{% endif %}
 
     location / {
         error_page 502 @maintenance;
