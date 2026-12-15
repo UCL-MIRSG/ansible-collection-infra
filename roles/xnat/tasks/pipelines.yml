@@ -59,13 +59,26 @@
     force: true
   register: pipeline_config
 
+- name: Configure pipeline builder Maven Central mirror
+  ansible.builtin.template:
+    src: maven-central-mirror.init.gradle.j2
+    dest: "{{ xnat.pipeline_install_dir }}/maven-central-mirror.init.gradle"
+    owner: "{{ xnat.owner }}"
+    group: "{{ xnat.group }}"
+    mode: "0644"
+  when: xnat_pipeline_maven_central_mirror | length > 0
+
 - name: Check if pipelines already built
   ansible.builtin.stat:
     path: "{{ xnat_pipeline_dir }}/config"
   register: pipeline_deployment
 
+# Retry, as Maven Central can reject downloads with HTTP 429 (too many requests)
 - name: Run pipeline builder
-  ansible.builtin.command: ./gradlew
+  ansible.builtin.command:
+    argv: >-
+      {{ ['./gradlew'] + (['--init-script', 'maven-central-mirror.init.gradle']
+      if xnat_pipeline_maven_central_mirror | length > 0 else []) }}
   args:
     chdir: "{{ xnat.pipeline_install_dir }}"
   environment: "{{ xnat_pipeline_builder_environment | default({}) }}"
@@ -73,6 +86,10 @@
     pipeline_extract.changed or pipeline_config.changed or not
     pipeline_deployment.stat.exists
   changed_when: false
+  register: pipeline_build
+  until: pipeline_build.rc == 0
+  retries: 3
+  delay: 30
 
 - name: Ensure pipelines subdirectory ownership is correct
   ansible.builtin.file:
