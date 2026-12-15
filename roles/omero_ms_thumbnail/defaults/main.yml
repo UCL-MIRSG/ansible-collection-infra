@@ -1,0 +1,53 @@
+---
+# renovate: datasource=github-releases depName=glencoesoftware/omero-ms-thumbnail extractVersion=^v(?<version>.*)$
+omero_ms_thumbnail_version: 0.7.0
+omero_ms_thumbnail_url: >-
+  https://github.com/glencoesoftware/omero-ms-thumbnail/releases/download/v{{
+  omero_ms_thumbnail_version }}/omero-ms-thumbnail-{{ omero_ms_thumbnail_version
+  }}.zip
+# Update this with omero_ms_thumbnail_version, from the release page
+omero_ms_thumbnail_checksum: sha256:a2fc56881f2b99994663ca7d57a94b5dc192df45c3873d47596266e3c3a083da
+
+# Releases are unpacked into versioned directories under the base directory,
+# and the service runs from a symlink to the current one
+omero_ms_thumbnail_basedir: /opt/omero/ms
+omero_ms_thumbnail_dir: "{{ omero_ms_thumbnail_basedir }}/omero-ms-thumbnail"
+
+# The service only talks to OMERO.server and Redis, so it can run as the
+# OMERO.web user. The user must already exist.
+omero_ms_thumbnail_system_user: omero-web
+
+# The upstream default of 8080 clashes with other services
+omero_ms_thumbnail_port: 8082
+
+omero_ms_thumbnail_omero_host: localhost
+omero_ms_thumbnail_omero_port: 4064
+
+# Must be the Redis database OMERO.web stores its sessions in
+omero_ms_thumbnail_redis_url: redis://127.0.0.1:6379/0
+omero_ms_thumbnail_session_cookie_name: sessionid
+
+# Extra JVM options, such as -Xmx2g
+omero_ms_thumbnail_java_opts: ""
+
+# config.yaml, merged recursively with omero_ms_thumbnail_config_extra
+omero_ms_thumbnail_config:
+  port: "{{ omero_ms_thumbnail_port }}"
+  event-bus-send-timeout: 15000
+  omero:
+    host: "{{ omero_ms_thumbnail_omero_host }}"
+    port: "{{ omero_ms_thumbnail_omero_port }}"
+  omero.web:
+    session_cookie_name: "{{ omero_ms_thumbnail_session_cookie_name }}"
+  session-store:
+    type: redis
+    synchronicity: async
+    uri: "{{ omero_ms_thumbnail_redis_url }}"
+  http-tracing:
+    enabled: false
+  jmx-metrics:
+    enabled: true
+omero_ms_thumbnail_config_extra: {} # yamllint disable-line rule:braces
+
+# SELinux. Only applied when SELinux is enabled on the host.
+omero_ms_thumbnail_selinux_manage: true

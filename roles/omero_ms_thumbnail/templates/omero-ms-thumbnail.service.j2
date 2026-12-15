@@ -1,0 +1,20 @@
+[Unit]
+Description=OMERO thumbnail microservice
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ omero_ms_thumbnail_system_user }}
+Group={{ omero_ms_thumbnail_system_user }}
+Environment="JAVA_OPTS=-Dlogback.configurationFile={{ omero_ms_thumbnail_dir }}/conf/logback.xml {{ omero_ms_thumbnail_java_opts }}"
+# The service reads conf/config.yaml relative to its working directory
+WorkingDirectory={{ omero_ms_thumbnail_dir }}
+ExecStart={{ omero_ms_thumbnail_dir }}/bin/omero-ms-thumbnail
+Restart=on-failure
+RestartSec=10
+LimitNPROC=16384
+LimitNOFILE=16384
+
+[Install]
+WantedBy=multi-user.target

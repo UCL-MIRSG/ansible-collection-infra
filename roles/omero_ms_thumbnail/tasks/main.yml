@@ -1,0 +1,87 @@
+---
+- name: Check the Java version
+  ansible.builtin.assert:
+    that: java_major_version is undefined or java_major_version | int >= 11
+    fail_msg: OMERO microservices need Java 11 or later
+
+- name: Install unzip
+  ansible.builtin.package:
+    name: unzip
+    state: present
+
+- name: Create the download directory
+  ansible.builtin.file:
+    path: "{{ omero_ms_thumbnail_basedir }}/downloads"
+    state: directory
+    mode: "0755"
+
+- name: Download omero-ms-thumbnail
+  ansible.builtin.get_url:
+    url: "{{ omero_ms_thumbnail_url }}"
+    dest: >-
+      {{ omero_ms_thumbnail_basedir }}/downloads/omero-ms-thumbnail-{{
+      omero_ms_thumbnail_version }}.zip
+    checksum: "{{ omero_ms_thumbnail_checksum }}"
+    mode: "0644"
+
+- name: Unpack omero-ms-thumbnail
+  ansible.builtin.unarchive:
+    src: >-
+      {{ omero_ms_thumbnail_basedir }}/downloads/omero-ms-thumbnail-{{
+      omero_ms_thumbnail_version }}.zip
+    dest: "{{ omero_ms_thumbnail_basedir }}"
+    remote_src: true
+    creates: >-
+      {{ omero_ms_thumbnail_basedir }}/omero-ms-thumbnail-{{
+      omero_ms_thumbnail_version }}/bin/omero-ms-thumbnail
+
+# The JVM is started with -Djava.io.tmpdir=<install dir>/tmp
+- name: Create the temporary directory
+  ansible.builtin.file:
+    path: >-
+      {{ omero_ms_thumbnail_basedir }}/omero-ms-thumbnail-{{
+      omero_ms_thumbnail_version }}/tmp
+    state: directory
+    owner: "{{ omero_ms_thumbnail_system_user }}"
+    group: "{{ omero_ms_thumbnail_system_user }}"
+    mode: "0750"
+
+- name: Write the configuration
+  ansible.builtin.copy:
+    content: >-
+      {{ omero_ms_thumbnail_config |
+      ansible.builtin.combine(omero_ms_thumbnail_config_extra, recursive=true) |
+      ansible.builtin.to_nice_yaml(indent=2) }}
+    dest: >-
+      {{ omero_ms_thumbnail_basedir }}/omero-ms-thumbnail-{{
+      omero_ms_thumbnail_version }}/conf/config.yaml
+    owner: root
+    group: "{{ omero_ms_thumbnail_system_user }}"
+    mode: "0640"
+  notify: Restart omero-ms-thumbnail
+
+- name: Point the current symlink at this version
+  ansible.builtin.file:
+    src: omero-ms-thumbnail-{{ omero_ms_thumbnail_version }}
+    dest: "{{ omero_ms_thumbnail_dir }}"
+    state: link
+  notify: Restart omero-ms-thumbnail
+
+- name: Allow nginx to connect to the service
+  ansible.builtin.include_tasks:
+    file: selinux.yml
+  when: omero_ms_thumbnail_selinux_manage
+
+- name: Install the systemd service
+  ansible.builtin.template:
+    src: omero-ms-thumbnail.service.j2
+    dest: /etc/systemd/system/omero-ms-thumbnail.service
+    mode: "0644"
+  notify: Restart omero-ms-thumbnail
+
+- name: Enable and start omero-ms-thumbnail
+  ansible.builtin.systemd_service:
+    name: omero-ms-thumbnail
+    enabled: true
+    state: started
+    daemon_reload: true
