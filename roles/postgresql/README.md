@@ -63,13 +63,14 @@ for a description of how to define this variable.
 
 These variables have defaults that keep the behaviour described above.
 
-| Name                           | Default                 | Description                                                                                                    |
-| ------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `postgresql_databases`         | `[postgresql_database]` | Databases to create; replaces `postgresql_database` (see below)                                                |
-| `postgresql_auth_method`       | `md5`                   | `pg_hba.conf` authentication method for client connections, e.g. `scram-sha-256`                               |
-| `postgresql_ssl_verify_client` | `true`                  | When using SSL, require a client certificate (`clientcert=verify-ca`) and copy it from the cache to the server |
-| `postgresql_extra_config`      | `{}`                    | Server settings written to `conf.d/postgresql_extra.conf`, which override those in `postgresql.conf`           |
-| `postgresql_configure_backup`  | `true`                  | Configure the nightly cron backup of every database in `postgresql_databases`                                  |
+| Name                                     | Default                 | Description                                                                                                                                                                                                                     |
+| ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `postgresql_databases`                   | `[postgresql_database]` | Databases to create; replaces `postgresql_database` (see below)                                                                                                                                                                 |
+| `postgresql_auth_method`                 | `md5`                   | `pg_hba.conf` authentication method for client connections, e.g. `scram-sha-256`                                                                                                                                                |
+| `postgresql_ssl_verify_client`           | `true`                  | When using SSL, require a client certificate (`clientcert=verify-ca`) and copy it from the cache to the server                                                                                                                  |
+| `postgresql_extra_config`                | `{}`                    | Server settings written to `conf.d/postgresql_extra.conf`, which override those in `postgresql.conf`                                                                                                                            |
+| `postgresql_configure_backup`            | `true`                  | Configure the nightly cron backup of every database in `postgresql_databases`                                                                                                                                                   |
+| `postgresql_pgdg_only_installed_version` | `true`                  | After installing the PGDG repository package, disable its repositories for other PostgreSQL versions (`pgdg-common` stays). On EL7 the PostgreSQL 12 and 13 repositories return 410 Gone, which makes a plain `yum update` fail |
 
 Each entry of `postgresql_databases` takes `database_name`, `user_name` (the
 owner) and `user_password`, as `postgresql_database` does, plus two optional

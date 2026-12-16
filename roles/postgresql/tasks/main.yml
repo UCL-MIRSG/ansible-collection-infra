@@ -35,6 +35,32 @@
     state: present
     disable_gpg_check: "{{ postgresql_install.disable_gpg_check }}"
 
+# The repository package enables a repository for every PostgreSQL version it
+# knows. On EL7 the ones for PostgreSQL 12 and 13 now return 410 Gone, so a plain
+# `yum makecache` or `yum update` fails. Keep only the version in use. An upgrade
+# runs this role again for the new version, so enable that one's repository too.
+- name: Read the PGDG repository file
+  ansible.builtin.slurp:
+    src: "{{ postgresql_pgdg_repo_file }}"
+  register: postgresql_pgdg_repo
+  when: postgresql_pgdg_only_installed_version | bool
+
+- name: Enable only the PGDG repository for the PostgreSQL version in use
+  vars:
+    postgresql_pgdg_repo_name:
+      pgdg{{ postgresql_version | string | replace('.', '') }}
+  community.general.ini_file:
+    path: "{{ postgresql_pgdg_repo_file }}"
+    section: "{{ item }}"
+    option: enabled
+    value: "{{ '1' if item == postgresql_pgdg_repo_name else '0' }}"
+    no_extra_spaces: true
+    mode: "0644"
+  loop: >-
+    {{ postgresql_pgdg_repo.content | b64decode
+       | regex_findall('(?m)^\[(pgdg[0-9]+)\]$') }}
+  when: postgresql_pgdg_only_installed_version | bool
+
 - name: Ensure postgresql is installed
   ansible.builtin.package:
     name: "{{ postgresql_install.yum_package }}"
