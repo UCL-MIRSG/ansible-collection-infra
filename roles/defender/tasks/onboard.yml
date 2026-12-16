@@ -27,7 +27,9 @@
 
     - name: Generate the onboarding json
       ansible.builtin.command:
-        cmd: python3 {{ defender_onboarding_dir.path }}/MicrosoftDefenderATPOnboardingLinuxServer.py
+        cmd:
+          python3 {{ defender_onboarding_dir.path
+          }}/MicrosoftDefenderATPOnboardingLinuxServer.py
         creates: "{{ defender_onboarding_json }}"
 
   always:

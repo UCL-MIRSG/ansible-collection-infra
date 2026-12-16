@@ -30,7 +30,8 @@
   when: "'curl-minimal' in ansible_facts.packages"
 
 - name: Install MDE on host
-  ansible.builtin.command: "bash /tmp/mde_installer.sh --install --tag GROUP {{ defender_group_tag }}"
+  ansible.builtin.command:
+    "bash /tmp/mde_installer.sh --install --tag GROUP {{ defender_group_tag }}"
   when: "'mdatp' not in ansible_facts.packages"
   register: defender_installer_output
   changed_when: true
@@ -58,7 +59,9 @@
 
 - name: MDE health test failed
   ansible.builtin.fail:
-    msg: "MDE is not healthy. health status => \n{{ defender_health_status.stdout }}\nMDE deployment not complete"
+    msg:
+      "MDE is not healthy. health status => \n{{ defender_health_status.stdout
+      }}\nMDE deployment not complete"
   when:
     - defender_onboard
     - defender_health_status.stdout | trim != "true"
@@ -72,7 +75,9 @@
 
 - name: Connectivity failed
   ansible.builtin.fail:
-    msg: "Connectivity failed. Connectivity result => \n{{ defender_connectivity_status.stdout }}\n MDE deployment not complete"
+    msg:
+      "Connectivity failed. Connectivity result => \n{{
+      defender_connectivity_status.stdout }}\n MDE deployment not complete"
   when:
     - defender_onboard
     - defender_connectivity_status.rc != 0
@@ -98,6 +103,8 @@
 
 # Works around: https://github.com/containerd/containerd/issues/10690. See: https://learn.microsoft.com/en-us/defender-endpoint/linux-exclusions
 - name: Set file exclusion for k3s container mounts
-  ansible.builtin.command: mdatp exclusion folder add --path {{ defender_k3s_exclusion_path }} --scope global
+  ansible.builtin.command:
+    mdatp exclusion folder add --path {{ defender_k3s_exclusion_path }} --scope
+    global
   changed_when: true
   when: defender_k3s_exclusion_path not in defender_exclusion_list.stdout

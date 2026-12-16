@@ -28,8 +28,11 @@
     - name: Assert host was NOT onboarded
       ansible.builtin.assert:
         # mdatp may print an "ATTENTION: No license found" banner before the value
-        that: defender_licensed.stdout_lines | last | default('') | trim == "false"
-        fail_msg: "Expected an unlicensed (not onboarded) host. mdatp output => {{ defender_licensed.stdout }}"
+        that:
+          defender_licensed.stdout_lines | last | default('') | trim == "false"
+        fail_msg:
+          "Expected an unlicensed (not onboarded) host. mdatp output => {{
+          defender_licensed.stdout }}"
 
     - name: List exclusions
       ansible.builtin.command: mdatp exclusion list
@@ -38,4 +41,6 @@
 
     - name: Assert k3s exclusion present
       ansible.builtin.assert:
-        that: "'/var/lib/rancher/k3s/agent/containerd/tmpmounts/' in defender_exclusions.stdout"
+        that:
+          "'/var/lib/rancher/k3s/agent/containerd/tmpmounts/' in
+          defender_exclusions.stdout"
