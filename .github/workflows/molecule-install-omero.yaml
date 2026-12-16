@@ -22,6 +22,7 @@ on:
       - roles/omero_web/**
       - roles/postgresql/**
       - roles/provision/**
+      - roles/redis/**
       - roles/ssl_certificates/**
       - .github/workflows/molecule-install-omero.yaml
       - "!**/README.md"

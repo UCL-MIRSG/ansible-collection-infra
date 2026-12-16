@@ -47,6 +47,17 @@ omero-web is restarted. Defaults to `true`.
 `omero_web_python_addons`: Additional Python packages to install into the
 virtualenv.
 
+### Redis
+
+`omero_web_redis_enabled`: Store sessions and the Django cache in Redis instead
+of files, by setting `omero.web.caches` and `omero.web.session_engine`. The
+OMERO microservices (such as `omero-ms-thumbnail` and `omero-ms-image-region`)
+read OMERO.web sessions from Redis, so they need this. Installs `omero-web` with
+its `redis` extra. Defaults to `false`.
+
+`omero_web_redis_url`: The Redis URL for the sessions and cache. Defaults to
+`redis://127.0.0.1:6379/0`.
+
 ### OMERO.web apps
 
 `omero_web_apps_packages`: Python packages for OMERO.web apps.

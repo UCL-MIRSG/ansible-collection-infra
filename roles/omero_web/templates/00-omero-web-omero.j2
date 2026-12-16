@@ -4,6 +4,15 @@
 config drop default
 {% endif %}
 
+{% if omero_web_redis_enabled %}
+# Store sessions and the cache in Redis
+config set -- omero.web.caches {{
+  {'default': {'BACKEND': 'django_redis.cache.RedisCache',
+               'LOCATION': omero_web_redis_url}} | to_json | quote
+}}
+config set -- omero.web.session_engine django.contrib.sessions.backends.cache
+{% endif %}
+
 # Additional custom options
 {% for key in (omero_web_config_set | sort) %}
 config set -- {{ key | quote }} {{

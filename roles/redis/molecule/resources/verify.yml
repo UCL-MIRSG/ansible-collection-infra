@@ -1,0 +1,16 @@
+---
+- name: Verify Redis is running
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Ping the Redis server
+      ansible.builtin.command: >-
+        {{ 'valkey-cli' if ansible_facts['distribution_major_version'] | int >=
+        10 else 'redis-cli' }} ping
+      register: redis_ping
+      changed_when: false
+
+    - name: Check the Redis server replied
+      ansible.builtin.assert:
+        that:
+          - redis_ping.stdout == "PONG"
