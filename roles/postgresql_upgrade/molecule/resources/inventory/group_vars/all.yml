@@ -15,8 +15,12 @@ postgresql_connection:
   listen_addresses: "'*'"
   subnet_mask: 255.255.255.255
 
-postgreql_upgrade_current_version: 14
-postgreql_upgrade_new_version: 15
+# The PGDG repos no longer include PostgreSQL 14 on EL8 and later, and never had
+# 16 for EL7
+postgreql_upgrade_current_version: >-
+  {{ 14 if ansible_facts['distribution_major_version'] | int == 7 else 15 }}
+postgreql_upgrade_new_version: >-
+  {{ 15 if ansible_facts['distribution_major_version'] | int == 7 else 16 }}
 postgresql_upgrade_data_dir:
   "{{ external_storage_drive }}/pgsql/{{ postgreql_upgrade_new_version }}/data"
 postgresql_upgrade_scripts_dir:

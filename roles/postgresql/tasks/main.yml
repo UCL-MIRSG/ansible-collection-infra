@@ -1,5 +1,12 @@
 ---
 # tasks file for postgresql
+- name: Check for an existing installation
+  ansible.builtin.include_tasks:
+    file: assert.yml
+  when:
+    postgresql_checked_version | default('') | string != postgresql_version |
+    string
+
 - name: Setup for RedHat 7 - install sefcontext dependencies and psycopg2
   ansible.builtin.package:
     name:

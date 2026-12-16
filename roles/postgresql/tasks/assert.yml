@@ -1,0 +1,34 @@
+---
+# Installing a new version next to an existing one would initialise an empty
+# database, so stop before changing anything. postgresql_upgrade stops and
+# disables the old version's service before it includes this role.
+- name: Get the state of the system services
+  ansible.builtin.service_facts:
+  when: not postgresql_allow_other_versions
+
+- name: Check no other PostgreSQL version is in use
+  vars:
+    postgresql_services: >-
+      {{ ansible_facts['services'] | dict2items | selectattr('key', 'match',
+      '^postgresql-[0-9.]+\.service$') | rejectattr('key', 'equalto',
+      postgresql_service_name ~ '.service') | list }}
+    postgresql_other_services_in_use: >-
+      {{ postgresql_services | selectattr('value.status', 'equalto', 'enabled')
+      | map(attribute='key') | list | union(postgresql_services |
+      selectattr('value.state', 'equalto', 'running') | map(attribute='key') |
+      list) }}
+  ansible.builtin.assert:
+    that: postgresql_other_services_in_use | length == 0
+    fail_msg: >-
+      {{ postgresql_other_services_in_use | join(', ') }} is in use, but this
+      play would install PostgreSQL {{ postgresql_version }}. To keep the
+      existing version, set postgresql_version to it in the inventory. To move
+      to {{ postgresql_version }}, run the upgrade_postgresql.yml playbook
+      first.
+    quiet: true
+  when: not postgresql_allow_other_versions
+
+- name: Record that the PostgreSQL version was checked
+  ansible.builtin.set_fact:
+    postgresql_checked_version: "{{ postgresql_version }}"
+  when: not postgresql_allow_other_versions
