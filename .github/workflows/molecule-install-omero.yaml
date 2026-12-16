@@ -19,6 +19,7 @@ on:
       - roles/nginx/**
       - roles/omero_server/**
       - roles/omero_user/**
+      - roles/omero_ms_thumbnail/**
       - roles/omero_web/**
       - roles/postgresql/**
       - roles/provision/**

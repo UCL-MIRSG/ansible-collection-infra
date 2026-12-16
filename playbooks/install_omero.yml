@@ -74,6 +74,8 @@
     - role: mirsg.infrastructure.redis
       when: omero_web_redis_enabled | default(false)
     - role: mirsg.infrastructure.omero_web
+    - role: mirsg.infrastructure.omero_ms_thumbnail
+      when: omero_ms_thumbnail_enabled | default(false)
     - role: mirsg.infrastructure.omero_user
     - role: mirsg.infrastructure.nginx
       vars:

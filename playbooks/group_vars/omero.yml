@@ -91,6 +91,10 @@ omero_web_config_set:
   "{{ omero_web_default_config |
   ansible.builtin.combine(omero_web_additional_config | default({})) }}"
 
+# mirsg.infrastructure.omero_ms_thumbnail
+omero_ms_thumbnail_system_user: "{{ omero_web_system_user }}"
+omero_ms_thumbnail_redis_url: "{{ omero_web_redis_url }}"
+
 # mirsg.infrastructure.nginx
 nginx_server_name: "{{ web_server.host }}"
 nginx_use_ssl: "{{ ssl.use_ssl }}"

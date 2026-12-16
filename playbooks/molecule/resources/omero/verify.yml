@@ -56,6 +56,65 @@
           - login.json.success
           - redis_sessions.stdout_lines | length > 0
 
+# Uses the OMERO.web session from the previous play
+- name: Verify thumbnails and tiles are served by the right service
+  hosts: omero_server_web
+  gather_facts: false
+  vars:
+    _fake_image: /tmp/microservices&sizeX=2048&sizeY=2048.fake
+    _session_cookie: sessionid={{ login.cookies.sessionid }}
+  tasks:
+    - name: Create a Bio-Formats test image
+      ansible.builtin.copy:
+        content: ""
+        dest: "{{ _fake_image }}"
+        mode: "0644"
+
+    - name: Import the test image
+      become: true
+      become_user: omero-server
+      ansible.builtin.command:
+        argv:
+          - /opt/omero/server/OMERO.server/bin/omero
+          - import
+          - --server=localhost
+          - --user=service_user
+          - --password={{ vault_service_admin_password }}
+          - "{{ _fake_image }}"
+      register: _import
+      changed_when: true
+
+    - name: Get the imported image ID
+      ansible.builtin.set_fact:
+        _image_id: >-
+          {{ _import.stdout | regex_search('Image:(\d+)', '\1') | first }}
+
+    - name: Request a thumbnail and a tile through nginx
+      ansible.builtin.uri:
+        url: http://localhost/webgateway/{{ item }}
+        headers:
+          Cookie: "{{ _session_cookie }}"
+      loop:
+        - render_thumbnail/{{ _image_id }}/
+        - render_image_region/{{ _image_id }}/0/0/?tile=0,0,0,512,512
+      register: _renders
+      # The thumbnail may not exist straight after import
+      until: _renders is succeeded
+      retries: 10
+      delay: 6
+
+    - name: Check each request was answered by the expected service
+      ansible.builtin.assert:
+        that:
+          - _renders.results[0].content_type == 'image/jpeg'
+          - _renders.results[1].content_type == 'image/jpeg'
+          - >-
+            _renders.results[0].x_omero_microservice | default('omero-web') ==
+            (omero_ms_thumbnail_enabled | default(false) | ternary('thumbnail',
+            'omero-web'))
+          # Tiles always go to OMERO.web
+          - _renders.results[1].x_omero_microservice is undefined
+
 - name: Verify public_user exists and we can email them
   hosts: omero_server_web
   remote_user: omero-server
