@@ -28,7 +28,6 @@ jobs:
       fail-fast: true
       matrix:
         scenario:
-          - centos7
           - rocky9
           - alma10
     env:
