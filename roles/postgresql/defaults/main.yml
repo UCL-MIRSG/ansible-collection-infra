@@ -29,6 +29,12 @@ postgresql_install:
 postgresql_pgdg_only_installed_version: true
 postgresql_pgdg_repo_file: /etc/yum.repos.d/pgdg-redhat-all.repo
 
+# Used on EL8 and later when postgresql_version is 14
+postgresql_14_repo_baseurl: >-
+  https://download.postgresql.org/pub/repos/yum/14/redhat/rhel-{{
+  ansible_facts['distribution_major_version'] }}-{{
+  ansible_facts['architecture'] }}
+
 # mirsg.postgresql - general setup
 postgresql:
   owner: postgres
