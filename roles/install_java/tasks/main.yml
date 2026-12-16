@@ -8,6 +8,10 @@
   ansible.builtin.rpm_key:
     key: "{{ java_adoptium_repo_gpgkey }}"
     state: present
+  register: java_repo_key
+  until: java_repo_key is succeeded
+  retries: "{{ java_download_retries }}"
+  delay: "{{ java_download_delay }}"
 
 - name: Add Eclipse Temurin (Adoptium) yum repository
   ansible.builtin.yum_repository:
@@ -22,6 +26,10 @@
   ansible.builtin.package:
     name: "{{ java_package }}"
     state: installed
+  register: java_package_install
+  until: java_package_install is succeeded
+  retries: "{{ java_download_retries }}"
+  delay: "{{ java_download_delay }}"
 
 - name: Ensure the Java build is at least {{ java_minimum_version }}
   when: java_minimum_version | length > 0
@@ -40,6 +48,9 @@
         community.general.version_sort | last is version(java_minimum_version,
         '<')
       register: java_package_upgrade
+      until: java_package_upgrade is succeeded
+      retries: "{{ java_download_retries }}"
+      delay: "{{ java_download_delay }}"
 
     # Services already running on the old build keep using it until they
     # restart. The tomcat role restarts Tomcat when this is true.

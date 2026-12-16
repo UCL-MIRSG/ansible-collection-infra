@@ -18,6 +18,10 @@ default, so callers must set it explicitly.
 `java_adoptium_repo_baseurl` / `java_adoptium_repo_gpgkey`: The Temurin yum
 repository and GPG key used to install the package.
 
+`java_download_retries` / `java_download_delay`: How many times to retry a
+failed download from the Adoptium repository, and the seconds between tries.
+Default to `4` and `15`.
+
 `java_minimum_versions`: The oldest acceptable build of each Java major version,
 as the package's version. Defaults to `{"21": "21.0.13.1"}` (fixes
 CVE-2026-114938, "Java4Shell"). The package is otherwise installed once and

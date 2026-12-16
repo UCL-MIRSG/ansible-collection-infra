@@ -10,6 +10,11 @@ java_adoptium_repo_baseurl:
   ansible_facts['architecture'] }}
 java_adoptium_repo_gpgkey: https://packages.adoptium.net/artifactory/api/gpg/key/public
 
+# How many times to retry a failed download from the Adoptium repository, and the
+# seconds between tries
+java_download_retries: 4
+java_download_delay: 15
+
 # Oldest acceptable build of each Java major version, as the package's version
 # (e.g. 21.0.13.1). An existing package older than this is upgraded to the
 # latest build in the repository, and the role fails if that is still too old
