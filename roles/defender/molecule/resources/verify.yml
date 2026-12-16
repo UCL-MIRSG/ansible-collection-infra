@@ -1,0 +1,41 @@
+---
+- name: Verify defender install
+  hosts: all
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Gather packages
+      ansible.builtin.package_facts:
+
+    - name: Assert mdatp is installed
+      ansible.builtin.assert:
+        that: "'mdatp' in ansible_facts.packages"
+
+    - name: Check mdatp service
+      ansible.builtin.systemd_service:
+        name: mdatp
+      register: defender_mdatp_svc
+
+    - name: Assert service is running
+      ansible.builtin.assert:
+        that: defender_mdatp_svc.status.ActiveState == "active"
+
+    - name: Get licence state
+      ansible.builtin.command: mdatp health --field licensed
+      register: defender_licensed
+      changed_when: false
+
+    - name: Assert host was NOT onboarded
+      ansible.builtin.assert:
+        # mdatp may print an "ATTENTION: No license found" banner before the value
+        that: defender_licensed.stdout_lines | last | default('') | trim == "false"
+        fail_msg: "Expected an unlicensed (not onboarded) host. mdatp output => {{ defender_licensed.stdout }}"
+
+    - name: List exclusions
+      ansible.builtin.command: mdatp exclusion list
+      register: defender_exclusions
+      changed_when: false
+
+    - name: Assert k3s exclusion present
+      ansible.builtin.assert:
+        that: "'/var/lib/rancher/k3s/agent/containerd/tmpmounts/' in defender_exclusions.stdout"

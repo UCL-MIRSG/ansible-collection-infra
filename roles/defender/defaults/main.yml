@@ -1,0 +1,5 @@
+---
+# Set to false to install MDE without onboarding (registering) the host, e.g. in molecule tests
+defender_onboard: true
+defender_group_tag: ""
+defender_onboarding_package_url: ""
