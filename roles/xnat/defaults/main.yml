@@ -138,7 +138,9 @@ xnat_mfa_email_backup: true
 xnat_mfa_admin_email_notification: false
 # Accounts that sign in with only a password, such as service accounts used by
 # scripts. Users that don't exist yet can be listed too (for example LDAP users
-# before their first login). The role always exempts the service admin, which
+# before their first login). When only admins must use MFA, the plugin exempts
+# everyone else itself, and only existing admins in this list are exempted.
+# The role always exempts the service admin, which
 # it uses for its own REST calls. It never removes exemptions made in XNAT,
 # and puts them back when changing the requirements makes the plugin clear
 # them (except admins' exemptions when admins didn't have to use MFA before:

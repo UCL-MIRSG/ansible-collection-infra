@@ -145,6 +145,16 @@
       # The response holds users' TOTP secrets
       no_log: true
 
+    - name: Work out the accounts to exempt
+      ansible.builtin.set_fact:
+        xnat_mfa_to_exempt: >-
+          {{ ([xnat_service_admin.username] + xnat_mfa_exempt_users +
+          xnat_mfa_kept_exemptions | default([])) | unique |
+          difference(xnat_mfa_exempted.json.exempted_users | default([]) |
+          selectattr('mfaExempted') | map(attribute='username')) }}
+
+    # The per-user call works only while non-admins must use MFA. It also
+    # exempts accounts that don't exist yet.
     - name: Exempt the service admin, xnat_mfa_exempt_users and kept accounts
       ansible.builtin.uri:
         url: "{{ web_server.url }}/xapi/mfa/exempt/{{ item }}/true"
@@ -153,14 +163,42 @@
         force_basic_auth: true
         method: POST
         validate_certs: "{{ ssl.validate_certs }}"
-      loop: >-
-        {{ ([xnat_service_admin.username] + xnat_mfa_exempt_users +
-        xnat_mfa_kept_exemptions | default([])) | unique |
-        difference(xnat_mfa_exempted.json.exempted_users | default([]) |
-        selectattr('mfaExempted') | map(attribute='username')) }}
+      loop: "{{ xnat_mfa_to_exempt }}"
       changed_when: true
       # Each response holds the user's TOTP secret (in the QR code URL)
       no_log: true
+      when: xnat_mfa_require_for_users | bool
+
+    # When only admins must use MFA, the plugin exempts every other account
+    # itself and the per-user call does nothing, so exempt the admins in the
+    # list with the bulk call (which skips accounts that don't exist).
+    - name: Exempt admins when only admins must use MFA
+      when: not xnat_mfa_require_for_users | bool
+      block:
+        - name: Get the site admins after the change
+          ansible.builtin.uri:
+            url: "{{ web_server.url }}/xapi/users/roles/Administrator"
+            user: "{{ xnat_mfa_auth_user }}"
+            password: "{{ xnat_mfa_auth_password }}"
+            force_basic_auth: true
+            validate_certs: "{{ ssl.validate_certs }}"
+          register: xnat_mfa_admins_now
+
+        - name: Exempt the service admin and the listed admins
+          ansible.builtin.uri:
+            url:
+              "{{ web_server.url }}/xapi/mfa/exemptmultiple?usernames={{
+              xnat_mfa_admins_to_exempt | join(',') | urlencode }}"
+            user: "{{ xnat_mfa_auth_user }}"
+            password: "{{ xnat_mfa_auth_password }}"
+            force_basic_auth: true
+            method: POST
+            validate_certs: "{{ ssl.validate_certs }}"
+          vars:
+            xnat_mfa_admins_to_exempt:
+              "{{ xnat_mfa_to_exempt | intersect(xnat_mfa_admins_now.json) }}"
+          changed_when: true
+          when: xnat_mfa_admins_to_exempt | length > 0
 
   always:
     - name: Invalidate the alias token
