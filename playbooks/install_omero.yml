@@ -1,4 +1,17 @@
 ---
+- name: Check no other PostgreSQL version is running on the database server
+  hosts: db
+  become: true
+  gather_facts: true
+  gather_subset:
+    - min
+
+  tasks:
+    - name: Assert that there isn't a conflicting postgresql version running
+      ansible.builtin.import_role:
+        name: mirsg.infrastructure.postgresql
+        tasks_from: assert.yml
+
 - name: Prepare OMERO.server VM for installation
   hosts: omero
   become: true
