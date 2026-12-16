@@ -21,6 +21,14 @@
   ansible.builtin.package_facts:
     manager: auto
 
+# mde_installer.sh installs the full curl package, which conflicts with curl-minimal
+- name: Replace curl-minimal with curl
+  ansible.builtin.dnf:
+    name: curl
+    state: present
+    allowerasing: true
+  when: "'curl-minimal' in ansible_facts.packages"
+
 - name: Install MDE on host
   ansible.builtin.command: "bash /tmp/mde_installer.sh --install --tag GROUP {{ defender_group_tag }}"
   when: "'mdatp' not in ansible_facts.packages"
