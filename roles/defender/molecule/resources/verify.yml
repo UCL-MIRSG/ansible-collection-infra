@@ -31,8 +31,8 @@
         that:
           defender_licensed.stdout_lines | last | default('') | trim == "false"
         fail_msg:
-          "Expected an unlicensed (not onboarded) host. mdatp output => {{
-          defender_licensed.stdout }}"
+          Expected an unlicensed (not onboarded) host. mdatp output => {{
+          defender_licensed.stdout }}
 
     - name: List exclusions
       ansible.builtin.command: mdatp exclusion list

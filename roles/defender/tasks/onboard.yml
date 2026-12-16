@@ -3,7 +3,7 @@
   ansible.builtin.assert:
     that:
       - defender_onboarding_package_url != ""
-    fail_msg: "URL for Defender onboarding package is not defined"
+    fail_msg: URL for Defender onboarding package is not defined
 
 - name: Create temporary directory for onboarding package
   ansible.builtin.tempfile:

@@ -31,7 +31,7 @@
 
 - name: Install MDE on host
   ansible.builtin.command:
-    "bash /tmp/mde_installer.sh --install --tag GROUP {{ defender_group_tag }}"
+    bash /tmp/mde_installer.sh --install --tag GROUP {{ defender_group_tag }}
   when: "'mdatp' not in ansible_facts.packages"
   register: defender_installer_output
   changed_when: true
@@ -39,7 +39,7 @@
 - name: Display the installation output
   ansible.builtin.debug:
     msg:
-      - "Install - Return code [{{ defender_installer_output.rc }}]"
+      - Install - Return code [{{ defender_installer_output.rc }}]
       - "{{ defender_installer_output.stdout }}"
       - "{{ defender_installer_output.stderr }}"
   when: defender_installer_output is not skipped
