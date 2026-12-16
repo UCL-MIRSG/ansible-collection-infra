@@ -26,4 +26,8 @@
     owner: root
     group: root
     mode: "0644"
+  register: xnat_opencv_downloaded
+  until: xnat_opencv_downloaded is succeeded
+  retries: "{{ xnat_download_retries }}"
+  delay: "{{ xnat_download_delay }}"
   notify: Restart tomcat

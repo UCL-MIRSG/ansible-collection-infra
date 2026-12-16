@@ -184,6 +184,12 @@ xnat_upgrade_db_dump_host: >-
 xnat_upgrade_db_dump_dir: /var/lib/pgsql/xnat-upgrade-dumps
 xnat_upgrade_pg_bin_dir: /usr/pgsql-{{ postgresql_version | default(14) }}/bin
 
+# How many times to retry a failed download of XNAT, its plugins, OpenCV or the
+# pipeline engine, and the seconds between tries. Plugins are downloaded after
+# XNAT has stopped, so a failed download leaves the server down.
+xnat_download_retries: 4
+xnat_download_delay: 15
+
 # How long to wait for XNAT to answer after Tomcat starts. The first start of a
 # new release migrates the database, which can take several minutes.
 xnat_start_retries: 60
