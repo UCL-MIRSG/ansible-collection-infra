@@ -1,4 +1,54 @@
 ---
+# systemd >= 255 (EL10) enforces MemoryDenyWriteExecute with PR_SET_MDWE, which
+# kills services under Rosetta x86_64 emulation on Apple Silicon because its
+# JIT needs writable and executable memory. journald then crashes, D-Bus can't
+# start without it, and nothing can talk to systemd.
+- name: Prepare - allow systemd services to run under Rosetta emulation
+  hosts: all:!omero_mail
+  gather_facts: true
+  tasks:
+    - name: Relax MemoryDenyWriteExecute for emulated containers
+      # EL9 has systemd 252 and EL8 239, which don't need this. Restarting
+      # systemd-journald-dev-log.socket fails on EL8.
+      when:
+        - ansible_facts['distribution_major_version'] | int >= 10
+        - >-
+          ansible_facts['processor'] | select('search', 'VirtualApple') | list |
+          length > 0
+      block:
+        - name: Create the drop-in directory for all services
+          ansible.builtin.file:
+            path: /etc/systemd/system/service.d
+            state: directory
+            mode: "0755"
+
+        - name: Add a drop-in for all services
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/service.d/50-emulation.conf
+            content: |
+              [Service]
+              MemoryDenyWriteExecute=no
+            mode: "0644"
+          register: _emulation_dropin
+
+        # Restarting journald under emulation sometimes crashes with a core
+        # dump, so retry
+        - name: Restart journald and D-Bus with the drop-in applied
+          ansible.builtin.systemd_service:
+            name: "{{ item }}"
+            state: restarted
+            daemon_reload: "{{ item == 'systemd-journald.socket' }}"
+          loop:
+            - systemd-journald.socket
+            - systemd-journald-dev-log.socket
+            - systemd-journald.service
+            - dbus.socket
+          register: _emulation_restart
+          until: _emulation_restart is succeeded
+          retries: 3
+          delay: 5
+          when: _emulation_dropin is changed
+
 - name: Prepare - set baseurls for YUM repos and install sudo
   hosts: all:!omero_mail
   gather_facts: true
