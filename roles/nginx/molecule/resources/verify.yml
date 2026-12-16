@@ -43,8 +43,8 @@
       ansible.builtin.assert:
         that:
           - >-
-            nginx_installed_version == nginx_version
-            if ansible_facts['distribution_major_version'] == '7' else
+            nginx_installed_version == nginx_version if
+            ansible_facts['distribution_major_version'] == '7' else
             nginx_installed_version is version(nginx_version, '>=')
       vars:
         nginx_installed_version:

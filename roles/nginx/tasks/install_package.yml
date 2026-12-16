@@ -33,7 +33,7 @@
 
 # nginx_version is a minimum: a newer mainline release, e.g. from a package
 # upgrade, is kept so that fixes arrive without waiting for a new pin
-- name: Ensure nginx {{ nginx_version }} or later is installed
+- name: Ensure nginx is installed, at least version {{ nginx_version }}
   ansible.builtin.dnf:
     name: nginx >= {{ nginx_version }}
     state: present
