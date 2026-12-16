@@ -38,18 +38,51 @@ nginx_add_default_server: true
 
 nginx_ipv6_enabled: false
 
-# Rate limit requests to these paths, per client IP, e.g. login and password
-# reset endpoints. Sub-paths and ;parameters after any segment are included,
-# and matching is case-insensitive. GET and HEAD requests are only limited when
-# they have a query string or a sub-path, so browsers can load a login page.
-# URLs with "..;" or ".;" segments are rejected, as Tomcat would resolve them.
-# Rate limiting is disabled when empty. Only used by nginx_reverse_proxy.j2.
-nginx_rate_limit_paths: [] # yamllint disable-line rule:brackets
+# Limit how often each client IP can make requests to nginx_rate_limit_paths.
+# Off by default: an inventory turns it on. Only used by nginx_reverse_proxy.j2.
+nginx_rate_limit_enabled: false
+# Sub-paths and ;parameters after any segment are included, and matching is
+# case-insensitive. GET and HEAD requests are only limited when they have a query
+# string or a sub-path, so browsers can load a login page. URLs with "..;" or
+# ".;" segments are rejected, as Tomcat would resolve them.
+# The default slows down password guessing and email spam from the forms XNAT
+# allows without logging in, from META-INF/xnat/security/configured-urls.yaml in
+# xnat-web. /data/JSESSION isn't included because scripts use it to log in.
+nginx_rate_limit_paths:
+  # Check a username and password
+  - /login
+  - /app/action/XDATLoginUser
+  - /data/services/auth
+  - /REST/services/auth
+  # Reset a password or send emails
+  - /app/action/XDATForgotLogin
+  - /app/action/ModifyPassword
+  - /app/action/XDATRegisterUser
+  - /app/action/RegisterExternalLogin
+  - /app/action/InactiveAccountEmail
+  - /data/services/sendemailverification
+  - /REST/services/sendemailverification
+  # Turbine runs the action named in a request's action parameter, so a POST
+  # to these pages can run the actions above. Browsers only send GETs to them.
+  - /app/template/ForgotLogin.vm
+  - /app/template/InactiveAccount.vm
+  - /app/template/Login.vm
+  - /app/template/PostRegister.vm
+  - /app/template/Register.vm
+  - /app/template/RegisterExternalLogin.vm
+  - /app/template/ResendEmail.vm
+  - /app/template/ResendVerification.vm
+  - /app/template/VerificationSent.vm
+  - /app/template/VerifyEmail.vm
+  - /app/template/XDATScreen_UpdateUser.vm
 nginx_rate_limit_rate: 6r/m
 nginx_rate_limit_burst: 5
-# Addresses or CIDR ranges that are never rate limited, e.g. a NAT gateway
-# that many users share
-nginx_rate_limit_allowlist: [] # yamllint disable-line rule:brackets
+# Addresses or CIDR ranges that are never rate limited. Defaults to the trusted
+# firewalld zones. To also exempt e.g. a NAT gateway many users share:
+#   nginx_rate_limit_allowlist: "{{ firewalld_internal_zone_sources + ['192.0.2.1'] }}"
+nginx_rate_limit_allowlist: >-
+  {{ (firewalld_internal_zone_sources | default([])) +
+  (firewalld_work_zone_sources | default([])) }}
 # Who people who are rate limited should contact, e.g. a support page URL or a
 # shared helpdesk address. Anyone who is limited sees it, mostly bots, so don't
 # use a personal or system mailbox. The page tells people to contact the server
@@ -59,7 +92,7 @@ nginx_rate_limit_contact: ""
 nginx_rate_limit_dry_run: false
 # Warn on the rate limit page that clients who keep trying may be blocked,
 # e.g. by fail2ban
-nginx_rate_limit_ban_notice: false
+nginx_rate_limit_ban_notice: "{{ fail2ban_enabled | default(false) }}"
 
 nginx_use_ssl: true
 nginx_certs_dir: /etc/nginx/ssl

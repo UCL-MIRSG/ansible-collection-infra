@@ -28,7 +28,7 @@ http {
     gzip on;
     gzip_disable "msie6";
 
-{% if nginx_rate_limit_paths %}
+{% if nginx_rate_limit_enabled | bool and nginx_rate_limit_paths %}
     # Rate limit requests to sensitive paths per client IP. Requests with an
     # empty key aren't counted, so other requests, and clients in the
     # allowlist, aren't limited
@@ -149,7 +149,7 @@ http {
         root            {{ nginx_root }};
         {% endif %}
 
-{% if nginx_rate_limit_paths %}
+{% if nginx_rate_limit_enabled | bool and nginx_rate_limit_paths %}
         # Tomcat treats "..;" and ".;" segments like ".." and ".", but nginx
         # doesn't, so they could hide a rate limited path. Browsers never send them
         if ($uri ~ "(?:^|/)\.\.?;") {
@@ -187,7 +187,7 @@ http {
 
 {% endif %}
         location / {
-{% if nginx_rate_limit_paths %}
+{% if nginx_rate_limit_enabled | bool and nginx_rate_limit_paths %}
             limit_req                           zone=rate_limit burst={{ nginx_rate_limit_burst }} nodelay;
 {% endif %}
             proxy_pass                          http://localhost:{{ nginx_proxy_port }};

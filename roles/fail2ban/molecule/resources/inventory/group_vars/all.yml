@@ -4,6 +4,7 @@
 nginx_use_ssl: false
 nginx_server_name: molecule.instance.local
 nginx_proxy_port: 8000
+nginx_rate_limit_enabled: true
 nginx_rate_limit_paths:
   - /login
 

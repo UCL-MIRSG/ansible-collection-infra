@@ -7,6 +7,7 @@ nginx_proxy_port: 8000
 nginx_diffie_helman_size_bits: 2048
 nginx_root: /home/
 
+nginx_rate_limit_enabled: true
 nginx_rate_limit_paths:
   - /login
   - /app/action/XDATLoginUser
