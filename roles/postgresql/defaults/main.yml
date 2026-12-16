@@ -5,6 +5,9 @@
 # and EL7's frozen repo RPM still includes 14, so EL7 stays on 14.
 postgresql_version: >-
   {{ 14 if ansible_facts['distribution_major_version'] | int == 7 else 16 }}
+# Fail if a PostgreSQL service for another version is enabled or running.
+# Set to true only to run two versions on purpose, on different ports.
+postgresql_allow_other_versions: false
 postgresql_service_name: postgresql-{{ postgresql_version }}
 postgresql_package_name: postgresql{{ postgresql_version | replace('.', '') }}
 postgresql_bin_directory: /usr/pgsql-{{ postgresql_version }}/bin

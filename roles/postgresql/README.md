@@ -15,6 +15,11 @@ in the PGDG repositories for EL8 and later. To move an existing database to a
 new version, use the [postgresql_upgrade role](../postgresql_upgrade/README.md),
 or set `postgresql_version` to the installed version to keep it.
 
+The role fails before changing anything if a PostgreSQL service for another
+version is enabled or running, because installing a new version next to it would
+start an empty database. Set `postgresql_allow_other_versions: true` to run two
+versions on purpose, on different ports.
+
 ## Role Variables
 
 There are several **optional** variables for the PostgreSQL server. See the
