@@ -112,7 +112,7 @@ Turn it on and off by hand with `touch` / `rm` of the flag file; no reload is
 needed. The `xnat` role does this itself during an XNAT upgrade when
 `xnat_maintenance_page: true`: it creates the flag before stopping Tomcat and
 removes it once XNAT reports the expected version. If the run fails, the page
-stays up until you remove the flag.
+stays up until a later run succeeds or you remove the flag.
 
 ## Dependencies
 

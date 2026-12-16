@@ -192,8 +192,8 @@ xnat_download_delay: 15
 
 # Show nginx's maintenance page while the role upgrades XNAT (any WAR change on
 # an existing server). Needs nginx_maintenance_page_enabled: true. The page is
-# removed once XNAT is back and reports xnat_version; if the run fails it stays
-# up: remove xnat_maintenance_flag_file by hand when done.
+# removed once XNAT is back and reports xnat_version. If the run fails it stays
+# up until a later run succeeds, or you remove xnat_maintenance_flag_file.
 xnat_maintenance_page: false
 xnat_maintenance_flag_file:
   "{{ nginx_maintenance_flag_file | default('/etc/nginx/maintenance/on') }}"
