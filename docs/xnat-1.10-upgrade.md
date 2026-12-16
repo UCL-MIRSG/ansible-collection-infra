@@ -55,6 +55,10 @@ xnat_allow_major_upgrade: true # for this run only
 `java_major_version` follows `xnat_version` (21 for 1.10) unless your inventory
 sets it, in which case set it to 21.
 
+If the `db` group has more than one host, also set `xnat_upgrade_db_dump_host`
+for each XNAT server to the inventory host that runs its database. Otherwise the
+role refuses the upgrade, because it cannot tell which database to dump.
+
 Then run `install_xnat.yml`. The playbook:
 
 1. reads the XNAT version deployed now and refuses to move to a new minor
