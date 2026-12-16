@@ -175,8 +175,12 @@ xnat_deployed_manifest: >-
 # new XNAT release: "major" (moving to a new minor release), "always" (any
 # version change) or "never". The dump is written on the database host.
 xnat_upgrade_db_dump: major
-xnat_upgrade_db_dump_host:
-  "{{ groups['db'] | default([inventory_hostname]) | first }}"
+# The inventory host that runs this XNAT's database. The default only works with
+# one host in the db group; with several, it is empty and the role refuses an
+# upgrade that needs a dump until you set this for each XNAT server.
+xnat_upgrade_db_dump_host: >-
+  {{ (groups['db'] | default([inventory_hostname], true) | first)
+     if groups['db'] | default([]) | length < 2 else '' }}
 xnat_upgrade_db_dump_dir: /var/lib/pgsql/xnat-upgrade-dumps
 xnat_upgrade_pg_bin_dir: /usr/pgsql-{{ postgresql_version | default(14) }}/bin
 
