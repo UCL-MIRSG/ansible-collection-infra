@@ -71,6 +71,10 @@
     owner: "{{ xnat.owner }}"
     group: "{{ xnat.group }}"
     mode: "0644"
+  register: xnat_mfa_downloaded
+  until: xnat_mfa_downloaded is succeeded
+  retries: "{{ xnat_download_retries }}"
+  delay: "{{ xnat_download_delay }}"
   when: xnat_mfa_enabled | bool
 
 - name: Get current plugins from remote file cache
