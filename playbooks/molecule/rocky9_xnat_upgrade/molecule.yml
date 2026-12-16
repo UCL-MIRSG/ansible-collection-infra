@@ -25,6 +25,7 @@ platforms:
     groups:
       - all
       - db
+      - xnat_upgrade
       - rocky9
     docker_networks:
       - name: xnat
@@ -95,6 +96,7 @@ platforms:
       - all
       - container_service
       - container_service_host
+      - xnat_upgrade
       - rocky9
     networks:
       - name: xnat

@@ -24,6 +24,7 @@ platforms:
     groups:
       - all
       - db
+      - xnat_upgrade
       - centos7
     docker_networks:
       - name: xnat
@@ -87,6 +88,7 @@ platforms:
       - all
       - container_service
       - container_service_host
+      - xnat_upgrade
       - centos7
     networks:
       - name: xnat

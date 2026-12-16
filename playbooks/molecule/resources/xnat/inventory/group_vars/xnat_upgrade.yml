@@ -9,3 +9,7 @@ xnat_upgrade_from_server_specific_plugin_urls:
 
 # The converge is the 1.9 -> 1.10 upgrade
 xnat_allow_major_upgrade: true
+
+# Production XNAT servers stay on PostgreSQL 14 for the upgrade, so test the
+# upgrade on 14 whatever the default is for the OS
+postgresql_version: 14
