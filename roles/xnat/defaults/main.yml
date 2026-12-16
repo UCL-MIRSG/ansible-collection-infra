@@ -105,6 +105,10 @@ xnat_pipeline_engine_enabled: true
 xnat_pipeline_builder_java_major_version: 17
 xnat_pipeline_builder_java_package:
   temurin-{{ xnat_pipeline_builder_java_major_version }}-jdk
+# Maven Central mirror for the pipeline builder to download dependencies from,
+# e.g. https://maven-central.storage-download.googleapis.com/maven2/
+# Leave empty to download from Maven Central.
+xnat_pipeline_maven_central_mirror: ""
 
 # Note that AutoRun is currently required for session archive notifications
 xnat_autorun_enabled: false
