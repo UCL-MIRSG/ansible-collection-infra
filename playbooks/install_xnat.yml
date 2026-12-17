@@ -64,6 +64,10 @@
   roles:
     - role: mirsg.infrastructure.xnat
     - role: mirsg.infrastructure.firewalld
+    # Off unless the inventory turns it on. After firewalld, which fail2ban
+    # bans addresses with
+    - role: mirsg.infrastructure.fail2ban
+      when: fail2ban_enabled | default(false) | bool
 
   tasks:
     - name: Restart tomcat if the system trust store changed
