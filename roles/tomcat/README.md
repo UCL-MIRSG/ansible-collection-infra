@@ -57,6 +57,19 @@ to:
 "-Xms4G -Xmx6G -XX:MetaspaceSize=300M -XX:+UseG1GC -server"
 ```
 
+`tomcat_disable_base64_intrinsics`: Adds `-XX:-UseBASE64Intrinsics` to
+`CATALINA_OPTS`, a workaround for CVE-2026-114938 ("Java4Shell") on hosts that
+cannot yet get a fixed Java build (see `java_minimum_versions` in the
+`install_java` role). Needs Java 11 or later: the role fails if
+`java_major_version` is lower, because Java 8 does not start with this option.
+Defaults to `false`.
+
+Tomcat is also restarted when Java was updated while it was running: when the
+`install_java` role has upgraded the Java package in the same run (the
+`java_package_upgraded` fact), or when the running Tomcat's JVM has been
+replaced on disk by any package update (for example the `provision` role's
+upgrade of all packages).
+
 ### Tomcat config files
 
 `tomcat_config_file`: The location of the configuration file. Defaults to

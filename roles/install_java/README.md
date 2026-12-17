@@ -18,6 +18,25 @@ default, so callers must set it explicitly.
 `java_adoptium_repo_baseurl` / `java_adoptium_repo_gpgkey`: The Temurin yum
 repository and GPG key used to install the package.
 
+`java_download_retries` / `java_download_delay`: How many times to retry a
+failed download from the Adoptium repository, and the seconds between tries.
+Default to `4` and `15`.
+
+`java_minimum_versions`: The oldest acceptable build of each Java major version,
+as the package's version. Defaults to `{"21": "21.0.13.1"}` (fixes
+CVE-2026-114938, "Java4Shell"). The package is otherwise installed once and
+never upgraded, so when the installed build is older than this the role upgrades
+it to the latest build in the repository, and fails if that is still too old
+(for example a stale mirror).
+
+`java_minimum_version`: The minimum for `java_major_version`, looked up in
+`java_minimum_versions`. Set it to `""` to accept any build.
+
+When the role upgrades the package it sets the fact `java_package_upgraded`.
+Services already running keep using the old build until they restart: the
+`tomcat` role restarts Tomcat when this fact is true; other services must be
+restarted by their own roles or by hand.
+
 ## Example Playbook
 
 ```yaml

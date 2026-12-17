@@ -8,6 +8,10 @@
   ansible.builtin.rpm_key:
     key: "{{ java_adoptium_repo_gpgkey }}"
     state: present
+  register: java_repo_key
+  until: java_repo_key is succeeded
+  retries: "{{ java_download_retries }}"
+  delay: "{{ java_download_delay }}"
 
 - name: Add Eclipse Temurin (Adoptium) yum repository
   ansible.builtin.yum_repository:
@@ -22,6 +26,55 @@
   ansible.builtin.package:
     name: "{{ java_package }}"
     state: installed
+  register: java_package_install
+  until: java_package_install is succeeded
+  retries: "{{ java_download_retries }}"
+  delay: "{{ java_download_delay }}"
+
+- name: Ensure the Java build is at least {{ java_minimum_version }}
+  when: java_minimum_version | length > 0
+  block:
+    - name: Get the installed package versions
+      ansible.builtin.package_facts:
+
+    # state: installed above never upgrades an existing package, so upgrade it
+    # here, but only when the installed build is older than the minimum.
+    - name: Upgrade the Java package to the latest build - {{ java_package }} # noqa: package-latest
+      ansible.builtin.package:
+        name: "{{ java_package }}"
+        state: latest
+      when: >-
+        ansible_facts.packages[java_package] | map(attribute='version') |
+        community.general.version_sort | last is version(java_minimum_version,
+        '<')
+      register: java_package_upgrade
+      until: java_package_upgrade is succeeded
+      retries: "{{ java_download_retries }}"
+      delay: "{{ java_download_delay }}"
+
+    # Services already running on the old build keep using it until they
+    # restart. The tomcat role restarts Tomcat when this is true.
+    - name: Record whether the Java package was upgraded
+      ansible.builtin.set_fact:
+        java_package_upgraded: "{{ java_package_upgrade is changed }}"
+
+    - name: Get the installed package versions after the upgrade
+      ansible.builtin.package_facts:
+      when: java_package_upgrade is changed
+
+    - name: Check the Java build is at least {{ java_minimum_version }}
+      ansible.builtin.assert:
+        that:
+          - >-
+            ansible_facts.packages[java_package] | map(attribute='version') |
+            community.general.version_sort | last is
+            version(java_minimum_version, '>=')
+        fail_msg: >-
+          {{ java_package }} {{ ansible_facts.packages[java_package] |
+          map(attribute='version') | community.general.version_sort | last }} is
+          older than {{ java_minimum_version }}, and the repository at {{
+          java_adoptium_repo_baseurl }} has no newer build.
+        quiet: true
 
 - name: Set JAVA_HOME through shell script
   ansible.builtin.template:

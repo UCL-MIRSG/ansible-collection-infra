@@ -1,0 +1,9 @@
+---
+# Checks an existing Java package older than java_minimum_version is upgraded
+provisioner:
+  inventory:
+    links:
+      group_vars: ../resources/minimum_build/inventory/group_vars/
+  playbooks:
+    prepare: ../resources/minimum_build/prepare.yml
+    verify: ../resources/minimum_build/verify.yml
