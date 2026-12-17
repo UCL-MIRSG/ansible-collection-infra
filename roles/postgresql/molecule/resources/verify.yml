@@ -88,6 +88,8 @@
           - postgres
           - --
           - /var/lib/pgsql/run_db_cleanup.sh
+        # The postgres user can't open this, like a deploying user's home
+        chdir: /root
       register: cleanup_run
       changed_when: false
 

@@ -6,6 +6,10 @@
 
 set -euo pipefail
 
+# find fails if it can't return to the directory it started in, such as the
+# home directory of the user who deploys
+cd /
+
 backup_directory={{ postgresql_backup.directory | quote }}
 backup_retention_days={{ postgresql_backup_retention_days | int }}
 db_names=({{ postgresql_databases | map(attribute='database_name') | map('quote') | join(' ') }})
