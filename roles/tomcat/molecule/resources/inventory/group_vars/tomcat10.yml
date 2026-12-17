@@ -1,5 +1,2 @@
 ---
 tomcat_version: 10.1.63
-java_major_version: 11
-# Needs Java 11 or later, so not tested with Tomcat 9, which runs on Java 8 here
-tomcat_disable_base64_intrinsics: true

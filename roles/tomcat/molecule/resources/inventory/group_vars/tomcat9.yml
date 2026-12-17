@@ -1,2 +1,2 @@
 ---
-java_major_version: 8
+tomcat_disable_base64_intrinsics: true

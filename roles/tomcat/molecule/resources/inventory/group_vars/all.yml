@@ -1,1 +1,3 @@
 ---
+# What XNAT 1.10 runs on. The XNAT 1.9 scenarios test Tomcat 9 with Java 8
+java_major_version: 21
