@@ -156,3 +156,41 @@ xnat_autorun_enabled: false
 # On for XNAT releases before 1.10 (the existing configuration); off by default
 # for 1.10, where sites opt in.
 xnat_automation_enabled: "{{ xnat_version is version('1.10', '<') }}"
+
+# Upgrade safety
+# Moving to a new XNAT minor release (for example 1.9 to 1.10) changes the
+# database for good: the old release can only come back from a backup. The
+# role refuses such an upgrade unless this is true.
+xnat_allow_major_upgrade: false
+# Going back to an older XNAT minor release (for example 1.10 to 1.9) only works
+# after restoring the database dump taken before the upgrade. The role refuses
+# it unless this is true.
+xnat_allow_downgrade: false
+# Where the role reads the deployed XNAT version from
+xnat_deployed_manifest: >-
+  {{ tomcat_root | default('/usr/share/tomcat/webapps/ROOT')
+  }}/META-INF/MANIFEST.MF
+
+# Take a pg_dump of the XNAT database, with Tomcat stopped, before deploying a
+# new XNAT release: "major" (moving to a new minor release), "always" (any
+# version change) or "never". The dump is written on the database host.
+xnat_upgrade_db_dump: major
+# The inventory host that runs this XNAT's database. The default only works with
+# one host in the db group; with several, it is empty and the role refuses an
+# upgrade that needs a dump until you set this for each XNAT server.
+xnat_upgrade_db_dump_host: >-
+  {{ (groups['db'] | default([inventory_hostname], true) | first)
+     if groups['db'] | default([]) | length < 2 else '' }}
+xnat_upgrade_db_dump_dir: /var/lib/pgsql/xnat-upgrade-dumps
+xnat_upgrade_pg_bin_dir: /usr/pgsql-{{ postgresql_version | default(14) }}/bin
+
+# How many times to retry a failed download of XNAT, its plugins, OpenCV or the
+# pipeline engine, and the seconds between tries. Plugins are downloaded after
+# XNAT has stopped, so a failed download leaves the server down.
+xnat_download_retries: 4
+xnat_download_delay: 15
+
+# How long to wait for XNAT to answer after Tomcat starts. The first start of a
+# new release migrates the database, which can take several minutes.
+xnat_start_retries: 60
+xnat_start_delay: 10

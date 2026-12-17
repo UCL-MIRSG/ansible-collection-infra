@@ -1,0 +1,90 @@
+---
+# Finds the XNAT release that is deployed now and refuses an upgrade across
+# minor releases (or a downgrade) unless explicitly allowed. Runs before any
+# role changes the host (see playbooks/install_xnat.yml), so a refused upgrade
+# leaves Java, Tomcat and XNAT untouched.
+#
+# Sets xnat_installed_version ("" on a new install), xnat_upgrade_kind (none,
+# new_install, patch, major or downgrade) and xnat_upgrade_db_dump_needed.
+
+- name: Check for the deployed XNAT web application
+  ansible.builtin.stat:
+    path: "{{ xnat_deployed_manifest }}"
+  become: true
+  register: xnat_deployed_manifest_stat
+
+- name: Read the deployed XNAT version
+  ansible.builtin.slurp:
+    src: "{{ xnat_deployed_manifest }}"
+  become: true
+  register: xnat_deployed_manifest_content
+  when: xnat_deployed_manifest_stat.stat.exists
+
+- name: Work out the kind of XNAT upgrade
+  vars:
+    manifest_version: >-
+      {{ (xnat_deployed_manifest_content.content | b64decode)
+         | regex_search('Implementation-Version: *([0-9][0-9A-Za-z.-]*)', '\1')
+         | default([''], true) | first }}
+    installed: >-
+      {{ manifest_version if xnat_deployed_manifest_stat.stat.exists else '' }}
+    installed_minor: "{{ installed.split('.')[:2] | join('.') }}"
+    target_minor: "{{ (xnat_version | string).split('.')[:2] | join('.') }}"
+  ansible.builtin.set_fact:
+    xnat_installed_version: "{{ installed }}"
+    xnat_upgrade_kind: >-
+      {{
+        'new_install' if installed == '' else
+        'none' if installed == xnat_version | string else
+        'downgrade' if target_minor is version(installed_minor, '<') else
+        'major' if target_minor is version(installed_minor, '>') else
+        'patch'
+      }}
+
+- name: Refuse an XNAT upgrade to a new minor release unless allowed
+  ansible.builtin.assert:
+    quiet: true
+    that: xnat_allow_major_upgrade | bool
+    fail_msg: >-
+      XNAT {{ xnat_installed_version }} is installed and xnat_version is {{
+      xnat_version }}. The first start of the new release changes the database
+      for good; going back needs a restore from a backup. Read the upgrade notes
+      and runbook, then set xnat_allow_major_upgrade: true for this run only.
+  when: xnat_upgrade_kind == 'major'
+
+- name: Refuse an XNAT downgrade to an older minor release unless allowed
+  ansible.builtin.assert:
+    quiet: true
+    that: xnat_allow_downgrade | bool
+    fail_msg: >-
+      XNAT {{ xnat_installed_version }} is installed and xnat_version is {{
+      xnat_version }}. The database has been changed by the newer release. Only
+      downgrade after restoring the database dump taken before the upgrade, then
+      set xnat_allow_downgrade: true for this run only.
+  when: xnat_upgrade_kind == 'downgrade'
+
+- name: Work out whether the upgrade needs a database dump
+  ansible.builtin.set_fact:
+    xnat_upgrade_db_dump_needed: >-
+      {{
+        (xnat_upgrade_kind == 'major' and
+         xnat_upgrade_db_dump in ['major', 'always']) or
+        (xnat_upgrade_kind == 'patch' and xnat_upgrade_db_dump == 'always')
+      }}
+
+- name: Refuse an upgrade that would not know which database host to dump
+  ansible.builtin.assert:
+    quiet: true
+    that: xnat_upgrade_db_dump_host | default('', true) | trim | length > 0
+    fail_msg: >-
+      The database is dumped before this upgrade, but the db group has several
+      hosts ({{ groups['db'] | default([]) | join(', ') }}), so the role cannot
+      tell which one holds the database of {{ inventory_hostname }}. Set
+      xnat_upgrade_db_dump_host to that host for this server.
+  when: xnat_upgrade_db_dump_needed | bool
+
+- name: Report the XNAT upgrade
+  ansible.builtin.debug:
+    msg: >-
+      XNAT {{ xnat_installed_version | default('(none)', true) }} -> {{
+      xnat_version }}: {{ xnat_upgrade_kind }}

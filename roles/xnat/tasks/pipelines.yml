@@ -27,6 +27,10 @@
     owner: "{{ xnat.owner }}"
     group: "{{ xnat.group }}"
     mode: "0644"
+  register: pipeline_installer_downloaded
+  until: pipeline_installer_downloaded is succeeded
+  retries: "{{ xnat_download_retries }}"
+  delay: "{{ xnat_download_delay }}"
 
 - name: Ensure pipeline installer folder exists
   ansible.builtin.file:

@@ -31,6 +31,9 @@
   with_items:
     - "{{ xnat_plugin_urls }}"
     - "{{ xnat_server_specific_plugin_urls | default([]) }}"
+  until: plugins_downloaded is succeeded
+  retries: "{{ xnat_download_retries }}"
+  delay: "{{ xnat_download_delay }}"
 
 - name: Download plugins from package registry
   community.general.maven_artifact:
@@ -52,6 +55,9 @@
   with_items:
     - "{{ xnat_plugin_packages | default([]) }}"
     - "{{ xnat_server_specific_plugin_packages | default([]) }}"
+  until: package_plugins_downloaded is succeeded
+  retries: "{{ xnat_download_retries }}"
+  delay: "{{ xnat_download_delay }}"
   when:
     - package_registry.enabled
 

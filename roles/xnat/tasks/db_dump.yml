@@ -1,0 +1,108 @@
+---
+# Dumps the XNAT database on the database host while Tomcat is stopped, so the
+# previous release can be restored if the upgrade has to be rolled back:
+#   createdb -O <owner> <db> && pg_restore -d <db> <dump>
+# Commands run as the postgres user through runuser, which avoids become_user
+# needing ACLs for an unprivileged user.
+
+- name: Ensure the directory for database dumps exists
+  ansible.builtin.file:
+    path: "{{ xnat_upgrade_db_dump_dir }}"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0700"
+  delegate_to: "{{ xnat_upgrade_db_dump_host }}"
+
+- name: Get the size of the XNAT database
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - postgres
+      - --
+      - "{{ xnat_upgrade_pg_bin_dir }}/psql"
+      - --dbname={{ db_server.postgresql_database }}
+      - --no-align
+      - --tuples-only
+      - --command=SELECT pg_database_size(current_database())
+  delegate_to: "{{ xnat_upgrade_db_dump_host }}"
+  register: xnat_db_size
+  changed_when: false
+
+- name: Get the free space for the database dump
+  ansible.builtin.command:
+    argv:
+      - df
+      - -Pk
+      - "{{ xnat_upgrade_db_dump_dir }}"
+  delegate_to: "{{ xnat_upgrade_db_dump_host }}"
+  register: xnat_db_dump_df
+  changed_when: false
+
+- name: Assert there is room for the database dump
+  vars:
+    free_bytes:
+      "{{ (xnat_db_dump_df.stdout_lines[-1].split()[3] | int) * 1024 }}"
+  ansible.builtin.assert:
+    quiet: true
+    that: free_bytes | int > xnat_db_size.stdout | int
+    fail_msg: >-
+      {{ xnat_upgrade_db_dump_dir }} on {{ xnat_upgrade_db_dump_host }} has {{
+      free_bytes | int | human_readable }} free, less than the size of the
+      database ({{ xnat_db_size.stdout | int | human_readable }}). Free some
+      space or set xnat_upgrade_db_dump_dir, or set xnat_upgrade_db_dump: never
+      after taking a backup another way.
+
+- name: Set the database dump file name
+  ansible.builtin.set_fact:
+    xnat_upgrade_db_dump_file: >-
+      {{ xnat_upgrade_db_dump_dir }}/{{ db_server.postgresql_database }}-{{
+      xnat_installed_version }}-to-{{ xnat_version }}-{{
+      now(fmt='%Y%m%d-%H%M%S') }}.dump
+
+- name: Dump the XNAT database before the upgrade
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - postgres
+      - --
+      - "{{ xnat_upgrade_pg_bin_dir }}/pg_dump"
+      - --format=custom
+      - --file={{ xnat_upgrade_db_dump_file }}
+      - "{{ db_server.postgresql_database }}"
+    creates: "{{ xnat_upgrade_db_dump_file }}"
+  delegate_to: "{{ xnat_upgrade_db_dump_host }}"
+
+- name: Check the database dump
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - postgres
+      - --
+      - "{{ xnat_upgrade_pg_bin_dir }}/pg_restore"
+      - --list
+      - --file=/dev/null
+      - "{{ xnat_upgrade_db_dump_file }}"
+  delegate_to: "{{ xnat_upgrade_db_dump_host }}"
+  changed_when: false
+
+- name: Get the size of the database dump
+  ansible.builtin.stat:
+    path: "{{ xnat_upgrade_db_dump_file }}"
+    get_checksum: false
+  delegate_to: "{{ xnat_upgrade_db_dump_host }}"
+  register: xnat_db_dump_stat
+
+- name: Report the database dump
+  ansible.builtin.debug:
+    msg: >-
+      Dumped database {{ db_server.postgresql_database }} to {{
+      xnat_upgrade_db_dump_host }}:{{ xnat_upgrade_db_dump_file }} ({{
+      xnat_db_dump_stat.stat.size | human_readable }}). To roll back: stop
+      Tomcat, rename the database, createdb -O {{ db_server.postgresql_user }}
+      {{ db_server.postgresql_database }}, pg_restore -d {{
+      db_server.postgresql_database }} the dump, then run the role with the
+      previous settings and xnat_allow_downgrade: true.

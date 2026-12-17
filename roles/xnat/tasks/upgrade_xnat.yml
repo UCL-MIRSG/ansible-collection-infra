@@ -20,6 +20,10 @@
     owner: "{{ xnat.owner }}"
     group: "{{ xnat.group }}"
     mode: "0644"
+  register: xnat_war_downloaded
+  until: xnat_war_downloaded is succeeded
+  retries: "{{ xnat_download_retries }}"
+  delay: "{{ xnat_download_delay }}"
 
 - name: Ensure directories exist for install files
   ansible.builtin.file:
@@ -58,6 +62,12 @@
     name: tomcat
     state: stopped
   when: xnat_war_file_check.changed or not deployed_xnat_found.stat.exists
+
+- name: Back up the XNAT database before deploying the new release
+  ansible.builtin.include_tasks: db_dump.yml
+  when:
+    - xnat_war_file_check.changed
+    - xnat_upgrade_db_dump_needed | bool
 
 # Tomcat will not redeploy a WAR file that has already been expanded, even if
 # the WAR file changes. We need to clear out the existing deployment.

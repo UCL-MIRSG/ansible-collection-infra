@@ -9,6 +9,11 @@
         name: mirsg.infrastructure.xnat
         tasks_from: assert
 
+    - name: Check the XNAT upgrade is allowed, before any role changes the host
+      ansible.builtin.import_role:
+        name: mirsg.infrastructure.xnat
+        tasks_from: upgrade_check
+
 - name: Check no other PostgreSQL version is running on the database server
   hosts: db
   become: true
