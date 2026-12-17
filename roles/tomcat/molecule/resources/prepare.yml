@@ -15,4 +15,3 @@
         state: present
   roles:
     - role: mirsg.infrastructure.install_java
-      java_major_version: "{{ 11 if 'tomcat10' in group_names else 8 }}"

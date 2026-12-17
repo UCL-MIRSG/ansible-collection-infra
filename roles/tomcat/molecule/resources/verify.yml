@@ -27,3 +27,15 @@
             version(expected_version)
       vars:
         expected_version: "{{ '10' if 'tomcat10' in group_names else '9' }}"
+
+    - name: Get the arguments of the running Tomcat
+      ansible.builtin.command: pgrep -a -f org.apache.catalina.startup.Bootstrap
+      register: tomcat_process
+      changed_when: false
+
+    - name: Check Base64 intrinsics are disabled only when asked for
+      ansible.builtin.assert:
+        that:
+          - >-
+            ('-XX:-UseBASE64Intrinsics' in tomcat_process.stdout) ==
+            (tomcat_disable_base64_intrinsics | default(false))

@@ -2,6 +2,11 @@
 - name: Verify the Java build was upgraded to the minimum
   hosts: all
   tasks:
+    - name: Load the role defaults for the minimum build
+      ansible.builtin.include_vars:
+        file: ../../../defaults/main.yml
+        name: java_defaults
+
     - name: Get the installed package versions
       ansible.builtin.package_facts:
 
@@ -10,8 +15,8 @@
         that:
           - >-
             ansible_facts.packages['temurin-21-jdk'] | map(attribute='version')
-            | community.general.version_sort | last is version('21.0.13.1',
-            '>=')
+            | community.general.version_sort | last is
+            version(java_defaults.java_minimum_versions['21'], '>=')
 
     - name: Get the Java version
       ansible.builtin.command: java -version
@@ -24,8 +29,4 @@
         that:
           - >-
             java_version.stderr | regex_search('version "([^"]+)"', '\\1') |
-            first is version('21.0.13.1', '>=')
-
-    - name: Check this Java accepts the Base64 intrinsics workaround
-      ansible.builtin.command: java -XX:-UseBASE64Intrinsics -version
-      changed_when: false
+            first is version(java_defaults.java_minimum_versions['21'], '>=')
