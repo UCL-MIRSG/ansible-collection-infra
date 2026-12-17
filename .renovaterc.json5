@@ -81,6 +81,11 @@
       automerge: false,
     },
     {
+      description: "Keep the MFA plugin on the 1.5 line, which supports XNAT 1.9 (1.6 is for XNAT 1.10)",
+      matchPackageNames: ["NrgXnat/mfa-plugin"],
+      allowedVersions: "<1.6.0",
+    },
+    {
       description: "Wait for nginx.org to publish the EL packages for a new nginx image version, as the nginx role installs the same version from nginx.org",
       matchDatasources: ["docker"],
       matchPackageNames: ["nginx"],
@@ -130,6 +135,16 @@
       // XNAT releases moved from Bitbucket (xnatdev/xnat-web) to the
       // NrgXnat/xnat monorepo on GitHub; the WAR is a GitHub release asset.
       depNameTemplate: "NrgXnat/xnat",
+      datasourceTemplate: "github-releases",
+    },
+    {
+      customType: "regex",
+      // xnat_mfa_checksum must be updated by hand in the same PR: the
+      // download fails its checksum until it is.
+      description: "Update the MFA plugin version specified in roles/xnat/defaults/main.yml",
+      managerFilePatterns: ["/roles/xnat/defaults/main.yml$/"],
+      matchStrings: ["xnat_mfa_version:\\s?(?<currentValue>.*?)\\n"],
+      depNameTemplate: "NrgXnat/mfa-plugin",
       datasourceTemplate: "github-releases",
     },
     {

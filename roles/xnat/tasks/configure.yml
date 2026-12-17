@@ -193,6 +193,29 @@
   when: service_admin_check.status != 401
 
 # All further admin actions can then be undertaken using the new service_admin
+- name: Check the service admin isn't blocked by MFA
+  ansible.builtin.uri:
+    url: "{{ web_server.url }}/xapi/siteConfig/siteId"
+    user: "{{ xnat_service_admin.username }}"
+    password: "{{ xnat_service_admin.password }}"
+    force_basic_auth: true
+    follow_redirects: none
+    validate_certs: "{{ ssl.validate_certs }}"
+    status_code: 200, 302
+  register: xnat_mfa_service_admin_check
+  when: xnat_mfa_enabled | bool
+
+- name: Fail with recovery steps if MFA blocks the service admin
+  ansible.builtin.fail:
+    msg: >-
+      XNAT redirects the service admin to the MFA page, so the role can't
+      configure XNAT. Exempt it in the database, then run the role again: UPDATE
+      xhbm_multifactor_entity SET mfa_exempted = true WHERE username = '{{
+      xnat_service_admin.username }}';
+  when:
+    - xnat_mfa_enabled | bool
+    - xnat_mfa_service_admin_check.status == 302
+
 - name: XNAT configuration
   ansible.builtin.uri:
     url: "{{ web_server.url }}/xapi/siteConfig"
@@ -269,3 +292,7 @@
   loop_control:
     label: "{{ item.name }}"
   when: xnat_autorun_enabled
+
+- name: Configure multi-factor authentication
+  ansible.builtin.include_tasks: mfa.yml
+  when: xnat_mfa_enabled | bool

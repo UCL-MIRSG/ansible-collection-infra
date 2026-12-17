@@ -61,6 +61,22 @@
   when:
     - package_registry.enabled
 
+- name: Download the MFA plugin
+  ansible.builtin.get_url:
+    url: "{{ xnat_mfa_url }}"
+    dest:
+      "{{ xnat_source.plugins_downloads_dir }}/{{ xnat_mfa_url | basename }}"
+    checksum: "{{ xnat_mfa_checksum }}"
+    timeout: 30
+    owner: "{{ xnat.owner }}"
+    group: "{{ xnat.group }}"
+    mode: "0644"
+  register: xnat_mfa_downloaded
+  until: xnat_mfa_downloaded is succeeded
+  retries: "{{ xnat_download_retries }}"
+  delay: "{{ xnat_download_delay }}"
+  when: xnat_mfa_enabled | bool
+
 - name: Get current plugins from remote file cache
   ansible.builtin.find:
     paths: "{{ xnat_source.plugins_downloads_dir }}"
@@ -78,6 +94,8 @@
       map(attribute='dest')|map('basename')|list
     - item.path | basename not in package_plugins_downloaded.results |
       map(attribute='dest')|map('basename')|list
+    - not (xnat_mfa_enabled | bool and item.path | basename == xnat_mfa_url |
+      basename)
 
 - name: Get list of plugins on the local cache
   ansible.builtin.find:
