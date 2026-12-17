@@ -281,6 +281,10 @@
   ansible.builtin.include_tasks: configure_cron_backup.yml
   when: postgresql_configure_backup
 
+- name: Delete old database backups and PostgreSQL logs
+  ansible.builtin.include_tasks: configure_cleanup.yml
+  when: postgresql_cleanup_enabled | bool
+
 - name: Create database
   ansible.builtin.include_tasks:
     file: create_database.yml

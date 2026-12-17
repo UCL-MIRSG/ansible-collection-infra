@@ -46,3 +46,59 @@
       register: psql_check
       changed_when: false
       failed_when: psql_check.stdout != '1'
+
+    - name: Find the backups and the old server log
+      ansible.builtin.find:
+        paths:
+          - /var/lib/pgsql/backups
+          - /var/log/postgresql
+        patterns:
+          - "*_dump.*"
+          - "*.dump"
+          - postgresql-2020-*
+      register: kept_files
+
+    # Kept: the recent backup, another database's backup and an upgrade dump
+    - name: Check only this database's old backups and the old log were deleted
+      vars:
+        expected:
+          - database-1.9.3.10-to-1.10.3-20200101-090000.dump
+          - database_dump.2026-01-01-02-00-00.sql.gz
+          - other_dump.2020-01-01-02-00-00.sql.gz
+        kept:
+          "{{ kept_files.files | map(attribute='path') | map('basename') | sort
+          }}"
+      ansible.builtin.assert:
+        that: kept == expected | sort
+        fail_msg: "Kept: {{ kept }}"
+
+    - name: Make the only recent backup old
+      ansible.builtin.file:
+        path: /var/lib/pgsql/backups/database_dump.2026-01-01-02-00-00.sql.gz
+        state: file
+        modification_time: "202001010200.00"
+        access_time: "202001010200.00"
+      changed_when: false
+
+    - name: Run the clean-up when there is no recent backup
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - postgres
+          - --
+          - /var/lib/pgsql/run_db_cleanup.sh
+      register: cleanup_run
+      changed_when: false
+
+    - name: Check the last backup was kept
+      ansible.builtin.assert:
+        that:
+          - cleanup_run.stdout | length == 0
+          - "'not deleting its old backups' in cleanup_run.stderr"
+
+    - name: Check the clean-up is in the postgres user's crontab
+      ansible.builtin.command: crontab -l -u postgres
+      register: postgres_crontab
+      changed_when: false
+      failed_when: "'run_db_cleanup.sh' not in postgres_crontab.stdout"
