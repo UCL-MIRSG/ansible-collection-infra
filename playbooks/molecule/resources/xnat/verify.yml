@@ -55,3 +55,109 @@
       ansible.builtin.assert:
         that:
           - response.json[0].tags[0] == "xnat/dcm2niix:latest"
+
+- name: Verify the OpenCV native library loads as the Tomcat user
+  hosts: xnat
+  become: true
+  vars:
+    opencv_library: /usr/java/packages/lib/libopencv_java.so
+  tasks:
+    - name: Create a temporary directory for the OpenCV check
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: opencv
+      register: opencv_check_dir
+
+    - name: Write a Java class that loads the OpenCV native library
+      ansible.builtin.copy:
+        dest: "{{ opencv_check_dir.path }}/LoadOpenCV.java"
+        mode: "0644"
+        content: |
+          public class LoadOpenCV {
+              public static void main(String[] args) {
+                  if (args.length > 0) {
+                      System.load(args[0]);
+                  } else {
+                      System.loadLibrary("opencv_java");
+                  }
+                  System.out.println("OpenCV native library loaded");
+              }
+          }
+
+    # Use the JDK that `java` (and so Tomcat) runs, whatever the inventory says
+    - name: Find the Java that Tomcat runs
+      ansible.builtin.command:
+        argv:
+          - readlink
+          - -f
+          - /etc/alternatives/java
+      register: opencv_java_binary
+      changed_when: false
+
+    - name: Get the Java version
+      ansible.builtin.command:
+        argv:
+          - "{{ opencv_java_binary.stdout }}"
+          - -version
+      register: opencv_java_version
+      changed_when: false
+
+    - name: Work out the Java major version
+      ansible.builtin.set_fact:
+        opencv_java_major: >-
+          {{ (opencv_java_version.stderr | regex_search('version "1\.([0-9]+)',
+          '\1')
+              or opencv_java_version.stderr | regex_search('version "([0-9]+)',
+          '\1'))
+             | first }}
+
+    - name: Compile the OpenCV check
+      ansible.builtin.command:
+        argv:
+          - "{{ opencv_java_binary.stdout | dirname }}/javac"
+          - -d
+          - "{{ opencv_check_dir.path }}"
+          - "{{ opencv_check_dir.path }}/LoadOpenCV.java"
+      changed_when: false
+
+    - name: Allow the Tomcat user to read the OpenCV check
+      ansible.builtin.file:
+        path: "{{ opencv_check_dir.path }}"
+        mode: "0755"
+
+    # Proves the library links against this OS (e.g. glibc 2.17 on CentOS 7)
+    - name: Load the OpenCV native library by its path
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - tomcat
+          - --
+          - java
+          - -cp
+          - "{{ opencv_check_dir.path }}"
+          - LoadOpenCV
+          - "{{ opencv_library }}"
+      changed_when: false
+
+    # Proves the library is on Java's default library path, as XNAT loads it.
+    # Java 8 searches /usr/java/packages/lib/amd64 instead, but XNAT 1.9 does
+    # not use OpenCV and XNAT 1.10 needs Java 21.
+    - name: Load the OpenCV native library from Java's default library path
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - tomcat
+          - --
+          - java
+          - -cp
+          - "{{ opencv_check_dir.path }}"
+          - LoadOpenCV
+      changed_when: false
+      when: opencv_java_major | int >= 9
+
+    - name: Remove the temporary directory for the OpenCV check
+      ansible.builtin.file:
+        path: "{{ opencv_check_dir.path }}"
+        state: absent

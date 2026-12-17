@@ -1,0 +1,29 @@
+---
+- name: Check the OpenCV native library is available for this architecture
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['architecture'] == 'x86_64'
+    fail_msg: >-
+      The OpenCV native library XNAT needs is only published for x86-64 Linux.
+      Set xnat_opencv_enabled to false, or point xnat_opencv_url and
+      xnat_opencv_checksum at a build for {{ ansible_facts['architecture'] }}.
+    quiet: true
+
+- name: Ensure the Java native library directory exists
+  ansible.builtin.file:
+    path: "{{ xnat_opencv_library_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the OpenCV native library - {{ xnat_opencv_version }}
+  ansible.builtin.get_url:
+    url: "{{ xnat_opencv_url }}"
+    dest: "{{ xnat_opencv_library_dir }}/libopencv_java.so"
+    checksum: "{{ xnat_opencv_checksum }}"
+    timeout: 30
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart tomcat

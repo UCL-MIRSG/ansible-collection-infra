@@ -23,6 +23,10 @@
     mode: "0600"
   when: postgresql_use_ssl
 
+- name: Install the OpenCV native library
+  ansible.builtin.include_tasks: opencv.yml
+  when: xnat_opencv_enabled
+
 - name: Configure XNAT directories
   ansible.builtin.include_tasks: directories.yml
 
