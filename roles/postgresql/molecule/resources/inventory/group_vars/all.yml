@@ -14,3 +14,5 @@ postgresql_connection:
   client_ip: 0.0.0.0
   listen_addresses: "'*'"
   subnet_mask: 255.255.255.255
+# prepare.yml leaves old backups and logs for this to delete
+postgresql_cleanup_enabled: true

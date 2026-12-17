@@ -100,6 +100,29 @@ postgresql_databases:
     client_addresses: [127.0.0.1/32, 10.0.0.1/32]
 ```
 
+### Deleting old backups and logs
+
+The nightly backups and PostgreSQL's own logs are kept for ever unless you set
+`postgresql_cleanup_enabled: true`. The role then deletes old ones each time it
+runs, and sets up a cron job to do so at 04:00 every night.
+
+| Name                               | Default                            | Description                                                                       |
+| ---------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------- |
+| `postgresql_cleanup_enabled`       | `false`                            | Delete old backups and logs                                                       |
+| `postgresql_backup_retention_days` | `90`                               | Days to keep the nightly backups in `postgresql_backup.directory`, and their logs |
+| `postgresql_log_retention_days`    | `90`                               | Days to keep the server logs in `postgresql.log_directory`                        |
+| `postgresql_cleanup_script`        | `/var/lib/pgsql/run_db_cleanup.sh` | Where to put the script                                                           |
+
+- **Only files named like the nightly backups are deleted,** for the databases
+  in `postgresql_databases`. Anything else in the folder is kept, including the
+  dumps the XNAT role takes before an upgrade.
+- **If a database has no backup within the retention period, all its backups are
+  kept.** The nightly job has probably stopped working.
+- The first run deletes everything that has built up. To see what would go, run
+  the script with `--dry-run` as the `postgres` user.
+- Setting `postgresql_cleanup_enabled` back to `false` doesn't remove the cron
+  job. Remove "postgresql cleanup" from the `postgres` user's crontab.
+
 ### Required variables for the PostgreSQL client
 
 | Name                                                          | Description                                           |

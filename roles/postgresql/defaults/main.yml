@@ -90,3 +90,12 @@ postgresql_extra_config: {}
 
 # Configure the nightly cron backup of postgresql_databases
 postgresql_configure_backup: true
+
+# Delete nightly backups and PostgreSQL server logs older than these many days,
+# every night and whenever the role runs. Off by default: the first run deletes
+# everything that has built up. If a database has no backup newer than
+# postgresql_backup_retention_days, none of its backups are deleted.
+postgresql_cleanup_enabled: false
+postgresql_backup_retention_days: 90
+postgresql_log_retention_days: 90
+postgresql_cleanup_script: /var/lib/pgsql/run_db_cleanup.sh
