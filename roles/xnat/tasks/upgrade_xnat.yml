@@ -55,6 +55,17 @@
     path: "{{ tomcat_root }}/xnat-templates"
   register: deployed_xnat_found
 
+- name: Show the maintenance page while XNAT is upgraded
+  ansible.builtin.file:
+    path: "{{ xnat_maintenance_flag_file }}"
+    state: touch
+    mode: "0644"
+  register: xnat_maintenance_flag
+  when:
+    - xnat_maintenance_page | bool
+    - xnat_war_file_check.changed
+    - xnat_upgrade_kind | default('') != 'new_install'
+
 # Stop Tomcat before deploying the WAR file, otherwise Tomcat may start extracting the file before it has finished copying
 # But do not stop Tomcat unless we are going to deploy the new file
 - name: Ensure tomcat is not running during deployment

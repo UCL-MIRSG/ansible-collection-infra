@@ -223,3 +223,73 @@
           ansible.builtin.assert:
             that:
               - container_utc_offset.stdout == host_utc_offset.stdout
+
+- name: Turn the maintenance page on
+  hosts: all
+  become: true
+  tasks:
+    - name: Create the maintenance flag file
+      ansible.builtin.file:
+        path: /etc/nginx/maintenance/on
+        state: touch
+        mode: "0644"
+
+- name: Check visitors get the maintenance page
+  hosts: localhost
+  tasks:
+    - name: Request the site from outside the server
+      ansible.builtin.uri:
+        url: https://localhost:8080
+        headers:
+          Host: molecule.instance.local
+        validate_certs: false
+        return_content: true
+        status_code: 503
+      register: maintenance_response
+
+    - name: Check the response is the maintenance page
+      ansible.builtin.assert:
+        that:
+          - maintenance_response.content is search('Down for maintenance')
+          - maintenance_response.retry_after == '300'
+
+- name: Check the server itself still reaches the upstream
+  hosts: all
+  tasks:
+    - name: Request the site from the server
+      ansible.builtin.uri:
+        url: https://localhost
+        headers:
+          Host: molecule.instance.local
+        validate_certs: false
+        return_content: true
+      register: bypass_response
+
+    - name: Check the upstream answered
+      ansible.builtin.assert:
+        that: bypass_response.content is search('Hello World!')
+
+- name: Turn the maintenance page off
+  hosts: all
+  become: true
+  tasks:
+    - name: Remove the maintenance flag file
+      ansible.builtin.file:
+        path: /etc/nginx/maintenance/on
+        state: absent
+
+- name: Check visitors reach the upstream again
+  hosts: localhost
+  tasks:
+    - name: Request the site from outside the server
+      ansible.builtin.uri:
+        url: https://localhost:8080
+        headers:
+          Host: molecule.instance.local
+        validate_certs: false
+        return_content: true
+      register: after_response
+
+    - name: Check the upstream answered
+      ansible.builtin.assert:
+        that: after_response.content is search('Hello World!')

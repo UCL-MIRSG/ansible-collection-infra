@@ -190,6 +190,14 @@ xnat_upgrade_pg_bin_dir: /usr/pgsql-{{ postgresql_version | default(14) }}/bin
 xnat_download_retries: 4
 xnat_download_delay: 15
 
+# Show nginx's maintenance page while the role upgrades XNAT (any WAR change on
+# an existing server). Needs nginx_maintenance_page_enabled: true. The page is
+# removed once XNAT is back and reports xnat_version. If the run fails it stays
+# up until a later run succeeds, or you remove xnat_maintenance_flag_file.
+xnat_maintenance_page: false
+xnat_maintenance_flag_file:
+  "{{ nginx_maintenance_flag_file | default('/etc/nginx/maintenance/on') }}"
+
 # How long to wait for XNAT to answer after Tomcat starts. The first start of a
 # new release migrates the database, which can take several minutes.
 xnat_start_retries: 60
