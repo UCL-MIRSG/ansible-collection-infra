@@ -70,20 +70,43 @@ The role adds the filters in [files/filter.d](files/filter.d):
 ## Use with XNAT
 
 The `install_xnat` playbook leaves both the rate limit and bans off. Turn them
-on in your inventory, together or only the rate limit:
+on in your inventory, together or only the rate limit. For bans, also set
+`fail2ban_jails`, as no one is banned without it, and `fail2ban_ignoreip`. For
+example, in `group_vars/xnat.yml`:
 
 ```yaml
 nginx_rate_limit_enabled: true
 fail2ban_enabled: true
+
+fail2ban_jails:
+  # Clients that keep hitting the nginx rate limit. Each rejected request is
+  # logged, so allow a person a few rounds of retries
+  - name: nginx-limit-req
+    logpath: "{{ nginx_app_error_log }}"
+    port: http,https
+    maxretry: 20
+  # Wrong passwords for the REST API. Scripts may retry, so allow more attempts
+  - name: nginx-proxy-basic-auth
+    logpath: "{{ nginx_app_access_log }}"
+    port: http,https
+    maxretry: 10
+  # Scanners looking for e.g. /wp-login.php or /phpmyadmin
+  - name: nginx-botsearch
+    logpath: "{{ nginx_app_access_log }}"
+    port: http,https
+
+# Never ban clients nginx doesn't rate limit, Container Service hosts (by their
+# ansible_ip), or containers on a local Docker bridge. Containers log in to XNAT
+# with tokens that can expire while a job retries
+fail2ban_ignoreip: >-
+  {{ nginx_rate_limit_allowlist | default((firewalld_internal_zone_sources |
+  default([])) + (firewalld_work_zone_sources | default([]))) +
+  (groups['container_service_host'] | default([]) | map('extract', hostvars) |
+  map(attribute='ansible_ip', default=None) | select | list) + ['172.17.0.0/16']
+  }}
 ```
 
-The playbook sets `fail2ban_jails` to the three jails above, and
-`fail2ban_ignoreip` to the addresses the `nginx` role doesn't rate limit, the
-hosts in the `container_service_host` group and local Docker containers. They
-are in `playbooks/group_vars/xnat.yml`, which takes precedence over your
-inventory's `group_vars`, so to change them, set them in `host_vars`. To exempt
-more addresses, you can set `nginx_rate_limit_allowlist` in `group_vars`
-instead, which exempts them from the rate limit too.
+The playbook sets `nginx_app_error_log` and `nginx_app_access_log`.
 
 ## Role Variables
 
