@@ -1,0 +1,39 @@
+---
+- name: Check the onboarding package url has been set
+  ansible.builtin.assert:
+    that:
+      - defender_onboarding_package_url != ""
+    fail_msg: URL for Defender onboarding package is not defined
+
+- name: Create temporary directory for onboarding package
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: onboarding
+  register: defender_onboarding_dir
+
+- name: Onboard the host
+  block:
+    - name: Fetch the onboarding package
+      ansible.builtin.get_url:
+        url: "{{ defender_onboarding_package_url }}"
+        dest: "{{ defender_onboarding_dir.path }}/onboarding-package.zip"
+        mode: "0600"
+
+    - name: Unarchive the onboarding package
+      ansible.builtin.unarchive:
+        src: "{{ defender_onboarding_dir.path }}/onboarding-package.zip"
+        dest: "{{ defender_onboarding_dir.path }}"
+        remote_src: true
+
+    - name: Generate the onboarding json
+      ansible.builtin.command:
+        cmd:
+          python3 {{ defender_onboarding_dir.path
+          }}/MicrosoftDefenderATPOnboardingLinuxServer.py
+        creates: "{{ defender_onboarding_json }}"
+
+  always:
+    - name: Remove the temp dir
+      ansible.builtin.file:
+        path: "{{ defender_onboarding_dir.path }}"
+        state: absent

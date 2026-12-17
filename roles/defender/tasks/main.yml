@@ -1,0 +1,110 @@
+---
+- name: Check whether the host is already onboarded
+  ansible.builtin.stat:
+    path: "{{ defender_onboarding_json }}"
+  register: defender_onboarding_json_stat
+  when: defender_onboard
+
+- name: Onboard host
+  ansible.builtin.include_tasks: onboard.yml
+  when:
+    - defender_onboard
+    - not defender_onboarding_json_stat.stat.exists
+
+- name: Fetch the installer
+  ansible.builtin.get_url:
+    url: https://raw.githubusercontent.com/microsoft/mdatp-xplat/master/linux/installation/mde_installer.sh
+    dest: /tmp/mde_installer.sh
+    mode: "0755"
+
+- name: Gather installed package facts
+  ansible.builtin.package_facts:
+    manager: auto
+
+# mde_installer.sh installs the full curl package, which conflicts with curl-minimal
+- name: Replace curl-minimal with curl
+  ansible.builtin.dnf:
+    name: curl
+    state: present
+    allowerasing: true
+  when: "'curl-minimal' in ansible_facts.packages"
+
+- name: Install MDE on host
+  ansible.builtin.command:
+    bash /tmp/mde_installer.sh --install --tag GROUP {{ defender_group_tag }}
+  when: "'mdatp' not in ansible_facts.packages"
+  register: defender_installer_output
+  changed_when: true
+
+- name: Display the installation output
+  ansible.builtin.debug:
+    msg:
+      - Install - Return code [{{ defender_installer_output.rc }}]
+      - "{{ defender_installer_output.stdout }}"
+      - "{{ defender_installer_output.stderr }}"
+  when: defender_installer_output is not skipped
+
+# The installer configures the packages.microsoft.com repo, so the package manager
+# can handle upgrades and only reports a change when a newer mdatp is installed
+- name: Upgrade MDE
+  ansible.builtin.package:
+    name: mdatp
+    state: latest # noqa package-latest
+
+- name: Check health
+  ansible.builtin.command: mdatp health --field healthy
+  register: defender_health_status
+  changed_when: false
+  when: defender_onboard
+
+- name: MDE health test failed
+  ansible.builtin.fail:
+    msg:
+      "MDE is not healthy. health status => \n{{ defender_health_status.stdout
+      }}\nMDE deployment not complete"
+  when:
+    - defender_onboard
+    - defender_health_status.stdout | trim != "true"
+
+- name: Run connectivity test
+  ansible.builtin.command: mdatp connectivity test
+  register: defender_connectivity_status
+  changed_when: false
+  failed_when: false
+  when: defender_onboard
+
+- name: Connectivity failed
+  ansible.builtin.fail:
+    msg:
+      "Connectivity failed. Connectivity result => \n{{
+      defender_connectivity_status.stdout }}\n MDE deployment not complete"
+  when:
+    - defender_onboard
+    - defender_connectivity_status.rc != 0
+
+# Changing real-time protection requires a licence, i.e. an onboarded host
+- name: Check RTP status
+  ansible.builtin.command: mdatp health --field real_time_protection_enabled
+  register: defender_rtp_status
+  changed_when: false
+  when: defender_onboard
+
+- name: Enable RTP
+  ansible.builtin.command: mdatp config real-time-protection --value enabled
+  changed_when: true
+  when:
+    - defender_onboard
+    - defender_rtp_status.stdout | trim != "true"
+
+- name: List existing exclusions
+  ansible.builtin.command: mdatp exclusion list
+  register: defender_exclusion_list
+  changed_when: false
+
+# Works around: https://github.com/containerd/containerd/issues/10690. See: https://learn.microsoft.com/en-us/defender-endpoint/linux-exclusions
+- name: Set file exclusion for k3s container mounts
+  ansible.builtin.command:
+    mdatp exclusion folder add --path {{ defender_k3s_exclusion_path }} --scope
+    global
+  changed_when: true
+  when: defender_k3s_exclusion_path not in defender_exclusion_list.stdout
