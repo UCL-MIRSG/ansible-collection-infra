@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+#
+# Deletes old nightly database backups and old PostgreSQL server logs.
+# Run with --dry-run to list what would be deleted.
+
+set -euo pipefail
+
+backup_directory={{ postgresql_backup.directory | quote }}
+backup_retention_days={{ postgresql_backup_retention_days | int }}
+db_names=({{ postgresql_databases | map(attribute='database_name') | map('quote') | join(' ') }})
+log_directory={{ postgresql.log_directory | quote }}
+log_retention_days={{ postgresql_log_retention_days | int }}
+
+action=(-print -delete)
+if [[ "${1:-}" == "--dry-run" ]]; then
+    action=(-print)
+elif [[ $# -gt 0 ]]; then
+    echo "Usage: $0 [--dry-run]" >&2
+    exit 2
+fi
+
+# Only the files run_db_backup.sh writes are matched, so other files in the
+# backup directory, such as the dumps taken before an XNAT upgrade, are kept
+for db_name in "${db_names[@]}"; do
+    # Keep everything if the nightly backup has stopped working
+    recent_backup="$(find "${backup_directory}/" -maxdepth 1 -type f -size +0 \
+        -name "${db_name}_dump.[0-9]*.sql.gz" \
+        -mtime "-${backup_retention_days}" -print -quit)"
+    if [[ -z "${recent_backup}" ]]; then
+        echo "No backup of ${db_name} from the last ${backup_retention_days} days:" \
+            "not deleting its old backups" >&2
+        continue
+    fi
+
+    find "${backup_directory}/" -maxdepth 1 -type f \
+        \( -name "${db_name}_dump.[0-9]*.sql.gz" \
+        -o -name "${db_name}_dump.[0-9]*.sql" \
+        -o -name "output_${db_name}_dump.[0-9]*.log" \) \
+        -mtime "+${backup_retention_days}" "${action[@]}"
+done
+
+find "${log_directory}/" -maxdepth 1 -type f -name "postgresql-*.log" \
+    -mtime "+${log_retention_days}" "${action[@]}"

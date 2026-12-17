@@ -44,3 +44,42 @@
         name: crond.service
         state: started
         enabled: true
+
+    - name: Create the backup and log directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0700"
+      loop:
+        - /var/lib/pgsql/backups
+        - /var/log/postgresql
+
+    - name: Leave old files, some of which the role should delete
+      ansible.builtin.copy:
+        content: old
+        dest: "{{ item }}"
+        mode: "0600"
+      loop:
+        - /var/lib/pgsql/backups/database_dump.2020-01-01-02-00-00.sql.gz
+        - /var/lib/pgsql/backups/database_dump.2020-01-02-02-00-00.sql
+        - /var/lib/pgsql/backups/output_database_dump.2020-01-01-02-00-00.log
+        - /var/lib/pgsql/backups/other_dump.2020-01-01-02-00-00.sql.gz
+        - /var/lib/pgsql/backups/database-1.9.3.10-to-1.10.3-20200101-090000.dump
+        - /var/log/postgresql/postgresql-2020-01-01_000000.log
+      register: old_files
+
+    - name: Make them old
+      ansible.builtin.file:
+        path: "{{ item.dest }}"
+        state: file
+        access_time: "202001010200.00"
+        modification_time: "202001010200.00"
+      loop: "{{ old_files.results }}"
+      loop_control:
+        label: "{{ item.dest }}"
+
+    - name: Leave a recent backup
+      ansible.builtin.copy:
+        content: recent
+        dest: /var/lib/pgsql/backups/database_dump.2026-01-01-02-00-00.sql.gz
+        mode: "0600"
