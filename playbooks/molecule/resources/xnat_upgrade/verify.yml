@@ -1,0 +1,199 @@
+---
+- name: Run the checks for a new XNAT install
+  ansible.builtin.import_playbook: ../xnat/verify.yml
+
+- name: Verify the database was dumped before the upgrade
+  hosts: db
+  become: true
+  tasks:
+    - name: Find the pre-upgrade database dump
+      ansible.builtin.find:
+        paths: /var/lib/pgsql/xnat-upgrade-dumps
+        patterns:
+          xnat-{{ hostvars['xnat_web'].xnat_upgrade_from_version }}-to-*.dump
+      register: upgrade_dumps
+
+    - name: Check there is one pre-upgrade database dump
+      ansible.builtin.assert:
+        that: upgrade_dumps.matched == 1
+
+    # The dump is taken just before the new release first starts
+    - name: Note when the upgrade started (UTC, as in the XNAT logs)
+      ansible.builtin.set_fact:
+        upgrade_started: >-
+          {{ '%Y-%m-%d %H:%M:%S' | strftime(upgrade_dumps.files[0].mtime,
+          utc=true) }}
+
+- name: Verify the XNAT logs show no database errors
+  hosts: xnat
+  become: true
+  tasks:
+    - name: Find the XNAT logs
+      ansible.builtin.find:
+        paths: "{{ xnat_home_dir }}/logs"
+        patterns: "*.log"
+      register: xnat_logs
+
+    # Only entries logged after the upgrade started: the first start of a new
+    # install logs database errors before XNAT has created its tables
+    - name: Search the XNAT logs for database errors since the upgrade
+      vars:
+        since: "{{ hostvars[groups['db'][0]].upgrade_started }}"
+        program: >-
+          /^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9] / { ts = substr($0, 1, 19) } ts
+          >= since && /PSQLException|SQLGrammarException|JDBCException|relation
+          "[^"]*" does not exist/ { print FILENAME ": " substr($0, 1, 200) }
+      ansible.builtin.command:
+        argv: >-
+          {{ ['awk', '-v', 'since=' ~ since, program]
+             + (xnat_logs.files | map(attribute='path') | sort) }}
+      register: db_error_logs
+      changed_when: false
+
+    - name: Check the XNAT logs show no database errors
+      ansible.builtin.assert:
+        that: db_error_logs.stdout_lines | length == 0
+        fail_msg:
+          "Database errors since the upgrade: {{ db_error_logs.stdout_lines }}"
+
+- name: Verify XNAT works after the upgrade
+  hosts: localhost
+  gather_facts: false
+  vars:
+    xnat_url: http://localhost:8080
+  # Send credentials with the first request: after a 401 challenge, uri resends
+  # an upload with an empty body
+  module_defaults:
+    ansible.builtin.uri:
+      user: "{{ xnat_service_admin.username }}"
+      password: "{{ xnat_service_admin.password }}"
+      force_basic_auth: true
+  tasks:
+    - name: Get the XNAT version
+      ansible.builtin.uri:
+        url: "{{ xnat_url }}/xapi/siteConfig/buildInfo"
+      register: build_info
+
+    - name: Check XNAT runs the release upgraded to
+      ansible.builtin.assert:
+        that:
+          build_info.json.version == hostvars['xnat_web'].xnat_version | string
+
+    - name: Get the files of the session added before the upgrade
+      ansible.builtin.uri:
+        url:
+          "{{ xnat_url
+          }}/data/projects/UPG/subjects/SUBJ_pre/experiments/SESS_pre/scans/ALL/files?format=json"
+      register: pre_files
+
+    - name: Check the session added before the upgrade is intact
+      ansible.builtin.assert:
+        that: pre_files.json.ResultSet.Result | length == 3
+
+    - name: Create a subject
+      ansible.builtin.uri:
+        url: "{{ xnat_url }}/data/projects/UPG/subjects/SUBJ_post"
+        method: PUT
+        status_code:
+          - 200
+          - 201
+
+    - name: Create a temporary directory for test data
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: xnat_upgrade
+      register: upgrade_data_dir
+
+    - name: Make a small DICOM session
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ playbook_dir }}/files/tiny_dicom.py"
+          - "{{ upgrade_data_dir.path }}/session.zip"
+          - "3"
+      changed_when: true
+
+    - name: Upload a session to the archive
+      ansible.builtin.uri:
+        url: >-
+          {{ xnat_url
+          }}/data/services/import?import-handler=DICOM-zip&PROJECT_ID=UPG&SUBJECT_ID=SUBJ_post&EXPT_LABEL=SESS_post&dest=/archive&overwrite=delete
+        method: POST
+        src: "{{ upgrade_data_dir.path }}/session.zip"
+        headers:
+          Content-Type: application/zip
+        status_code: 200
+        timeout: 120
+
+    - name: Remove the temporary directory for test data
+      ansible.builtin.file:
+        path: "{{ upgrade_data_dir.path }}"
+        state: absent
+
+    - name: Get the session uploaded after the upgrade
+      ansible.builtin.uri:
+        url:
+          "{{ xnat_url
+          }}/data/projects/UPG/subjects/SUBJ_post/experiments/SESS_post?format=json"
+      register: post_session
+
+    - name: Get the dcm2niix command
+      ansible.builtin.uri:
+        url: "{{ xnat_url }}/xapi/commands?image=xnat/dcm2niix:latest"
+      register: commands
+
+    - name: Run a Container Service job on the new session
+      vars:
+        command_id: "{{ commands.json[0].id }}"
+        wrapper: >-
+          {{ commands.json[0].xnat | selectattr('name', 'equalto',
+          'dcm2niix-scan') | first }}
+        session_id: "{{ post_session.json['items'][0].data_fields.ID }}"
+      block:
+        - name: Enable the dcm2niix command for the site
+          ansible.builtin.uri:
+            url:
+              "{{ xnat_url }}/xapi/commands/{{ command_id }}/wrappers/{{
+              wrapper.name }}/enabled"
+            method: PUT
+
+        - name: Enable the dcm2niix command for the project
+          ansible.builtin.uri:
+            url:
+              "{{ xnat_url }}/xapi/projects/UPG/commands/{{ command_id
+              }}/wrappers/{{ wrapper.name }}/enabled"
+            method: PUT
+
+        - name: Launch dcm2niix on the first scan
+          ansible.builtin.uri:
+            url:
+              "{{ xnat_url }}/xapi/projects/UPG/wrappers/{{ wrapper.id
+              }}/root/scan/launch"
+            method: POST
+            body_format: json
+            body:
+              scan: /archive/experiments/{{ session_id }}/scans/1
+          register: launch
+
+        - name: Wait for the Container Service job to finish
+          ansible.builtin.uri:
+            url: "{{ xnat_url }}/xapi/containers"
+          register: containers
+          until: >-
+            (containers.json | default([])
+             | selectattr('workflow-id', 'equalto', launch.json['workflow-id'])
+             | map(attribute='status') | first | default(''))
+            in ['Complete', 'Failed']
+          retries: 30
+          delay: 10
+
+        - name: Check the Container Service job completed
+          vars:
+            job: >-
+              {{ containers.json
+                 | selectattr('workflow-id', 'equalto',
+              launch.json['workflow-id'])
+                 | first }}
+          ansible.builtin.assert:
+            that: job.status == 'Complete'
+            fail_msg: "Launch: {{ launch.json }}; container: {{ job }}"

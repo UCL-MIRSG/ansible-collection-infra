@@ -10,6 +10,7 @@ on:
       - playbooks/group_vars/**
       - playbooks/molecule/*_xnat*/**
       - playbooks/molecule/resources/xnat/**
+      - playbooks/molecule/resources/xnat_upgrade/**
       - playbooks/molecule/resources/shared/**
       - roles/docker/**
       - roles/firewalld/**
@@ -49,8 +50,10 @@ jobs:
         scenario:
           - centos7_xnat
           - centos7_xnat_1_10
+          - centos7_xnat_upgrade
           - rocky9_xnat
           - rocky9_xnat_1_10
+          - rocky9_xnat_upgrade
           - alma10_xnat
           - alma10_xnat_1_10
     env:

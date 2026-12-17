@@ -61,6 +61,20 @@
        | regex_findall('(?m)^\[(pgdg[0-9]+)\]$') }}
   when: postgresql_pgdg_only_installed_version | bool
 
+# The PGDG repository package for EL8 and later no longer defines a repository
+# for PostgreSQL 14 (end of life, November 2026), but the packages are still there
+- name: Add the PGDG repository for PostgreSQL 14
+  ansible.builtin.yum_repository:
+    name: mirsg-pgdg14
+    description: PostgreSQL 14 (end of life)
+    baseurl: "{{ postgresql_14_repo_baseurl }}"
+    gpgcheck: true
+    gpgkey: file:///etc/pki/rpm-gpg/PGDG-RPM-GPG-KEY-RHEL
+    mode: "0644"
+  when:
+    - postgresql_version | string == '14'
+    - ansible_facts['distribution_major_version'] is version('8', '>=')
+
 - name: Ensure postgresql is installed
   ansible.builtin.package:
     name: "{{ postgresql_install.yum_package }}"
