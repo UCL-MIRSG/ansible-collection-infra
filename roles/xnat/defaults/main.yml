@@ -104,8 +104,11 @@ xnat_server_specific_plugin_packages: [] # yamllint disable-line rule:brackets
 # Path to server logo file
 xnat_config_logo: /images/logo.png # use the default XNAT logo
 
-# Pipeline engine
-xnat_pipeline_engine_enabled: true
+# Pipeline engine. Retired for XNAT 1.10: off by default there, on for older
+# releases. To keep it on 1.10 (for example for AutoRun's session archive
+# emails), set this to true and add the pipeline engine plugin to
+# xnat_plugin_urls.
+xnat_pipeline_engine_enabled: "{{ xnat_version is version('1.10', '<') }}"
 # Pipeline engine >= 1.9.0 builds with Gradle 9, which needs Java 17+ to run.
 # When XNAT runs on an older Java, this JDK is installed alongside it and used
 # only to run the pipeline builder. The built pipeline tools target Java 8.
@@ -135,5 +138,6 @@ xnat_opencv_library_dir: /usr/java/packages/lib
 xnat_autorun_enabled: false
 
 # Automation Service  - https://radiologics.atlassian.net/browse/XNAT-3822
-# Defaults to true as that's the current configuration
-xnat_automation_enabled: true
+# On for XNAT releases before 1.10 (the existing configuration); off by default
+# for 1.10, where sites opt in.
+xnat_automation_enabled: "{{ xnat_version is version('1.10', '<') }}"

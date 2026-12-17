@@ -56,6 +56,46 @@
         that:
           - response.json[0].tags[0] == "xnat/dcm2niix:latest"
 
+- name: Verify the version-dependent XNAT settings
+  hosts: xnat
+  become: true
+  tasks:
+    # The scenario may not set xnat_version (role default): ask the deployed WAR
+    - name: Read the deployed XNAT version
+      ansible.builtin.slurp:
+        src: /usr/share/tomcat/webapps/ROOT/META-INF/MANIFEST.MF
+      register: xnat_manifest
+
+    - name: Work out whether XNAT is 1.10 or later
+      ansible.builtin.set_fact:
+        xnat_1_10: >-
+          {{ (xnat_manifest.content | b64decode
+              | regex_search('Implementation-Version: *([0-9][0-9.]*)', '\1') |
+          first)
+             is version('1.10', '>=') }}
+
+    - name: Read xnat-conf.properties
+      ansible.builtin.slurp:
+        src: "{{ xnat_home_dir }}/config/xnat-conf.properties"
+      register: xnat_conf
+
+    - name: Check the Automation Service is off for 1.10 and on before
+      ansible.builtin.assert:
+        that: >-
+          (xnat_conf.content | b64decode) is search('automation.enabled=' ~
+          ('false' if xnat_1_10 | bool else 'true'))
+
+    - name: Find pipeline engine plugins
+      ansible.builtin.find:
+        paths: "{{ xnat_home_dir }}/plugins"
+        patterns: pipeline_engine*.jar
+      register: pipeline_plugins
+
+    - name: Check no pipeline engine plugin is installed for 1.10
+      ansible.builtin.assert:
+        that: pipeline_plugins.matched == 0
+      when: xnat_1_10 | bool
+
 - name: Verify the OpenCV native library loads as the Tomcat user
   hosts: xnat
   become: true
