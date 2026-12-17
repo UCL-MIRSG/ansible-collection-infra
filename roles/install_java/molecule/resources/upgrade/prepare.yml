@@ -1,0 +1,27 @@
+---
+- name: Prepare - install a distro OpenJDK, then Java 8 with the role
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Update YUM repo baseurls
+      ansible.builtin.include_role:
+        name: mirsg.infrastructure.provision
+        tasks_from: RedHat7.yml
+      when: ansible_facts['distribution_major_version'] is version('7')
+
+    - name: Install sudo
+      ansible.builtin.package:
+        name: sudo
+        state: present
+
+    # Registers /usr/lib/jvm/jre as a follower of the java alternatives group
+    - name: Install OpenJDK 8
+      ansible.builtin.package:
+        name: java-1.8.0-openjdk
+        state: present
+
+    - name: Install Java 8 with the role
+      ansible.builtin.include_role:
+        name: mirsg.infrastructure.install_java
+      vars:
+        java_major_version: 8

@@ -1,0 +1,9 @@
+---
+# Checks moving from Java 8 to 21 where a distro OpenJDK is installed too
+provisioner:
+  inventory:
+    links:
+      group_vars: ../resources/upgrade/inventory/group_vars/
+  playbooks:
+    prepare: ../resources/upgrade/prepare.yml
+    verify: ../resources/upgrade/verify.yml
