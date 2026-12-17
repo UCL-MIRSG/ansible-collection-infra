@@ -70,6 +70,12 @@ Tomcat is also restarted when Java was updated while it was running: when the
 replaced on disk by any package update (for example the `provision` role's
 upgrade of all packages).
 
+`tomcat_native_enabled`: Install the Tomcat Native library and load it with
+`AprLifecycleListener`. Defaults to `false`: the connector is plain HTTP (NIO),
+TLS ends at the reverse proxy, and the EL7 package (1.2.35) is too old for
+Tomcat 9.0.x, which logs a SEVERE error at every start. Turning it off doesn't
+remove an installed package.
+
 ### Tomcat config files
 
 `tomcat_config_file`: The location of the configuration file. Defaults to

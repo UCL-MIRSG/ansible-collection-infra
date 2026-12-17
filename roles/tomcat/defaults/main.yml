@@ -27,6 +27,11 @@ tomcat_catalina_opts: -Xms4G -Xmx6G -XX:MetaspaceSize=300M -XX:+UseG1GC -server
 # 11 or later (Java 8 does not start with this option).
 tomcat_disable_base64_intrinsics: false
 
+# Tomcat Native (APR/OpenSSL). Nothing uses it: the connector is plain HTTP
+# (NIO) and TLS ends at the reverse proxy. EL7's package (1.2.35) is too old
+# for Tomcat 9.0.x, which logs a SEVERE error at every start.
+tomcat_native_enabled: false
+
 # mirsg.tomcat configs
 tomcat_config_file: "{{ tomcat_catalina_home }}/conf/tomcat.conf"
 tomcat_server_config_file: "{{ tomcat_catalina_home }}/conf/server.xml"
