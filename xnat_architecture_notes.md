@@ -15,15 +15,16 @@ data.
 XNAT provides
 [pipeline](https://wiki.xnat.org/documentation/how-to-use-xnat/adding-pipelines-to-your-project)
 support for local data processing. The pipelines engine is built as part of the
-install. Pipelines can be useful for small automated tasks to be performed when
-data are added. In general however it is preferred to use external processing
-(eg using [DAX](https://dax.readthedocs.io/en/latest/)), as running local data
-processing will use up system resources and could make the server less
-responsive.
+install for XNAT 1.9. It is off by default for XNAT 1.10
+(`xnat_pipeline_engine_enabled`). Pipelines can be useful for small automated
+tasks to be performed when data are added. In general however it is preferred to
+use external processing (eg using [DAX](https://dax.readthedocs.io/en/latest/))
+or the Container Service, as running local data processing will use up system
+resources and could make the server less responsive.
 
 ## Tomcat
 
-XNAT runs as a container within Tomcat 9.
+XNAT runs as a web application within Tomcat 9.
 
 Tomcat receives web requests from nginx internally on port 8080 and forwards
 them onto XNAT.
@@ -33,8 +34,13 @@ Tomcat runs under the `tomcat` user (it does not need to run as root as port
 
 ## Java
 
-Tomcat runs under Java. Java options need to be configured in the `JAVA_OPTS` or
-`CATALINA_OPTS` variables when the Java process is started.
+Tomcat runs under Java: Java 8 for XNAT 1.9 and Java 21 for XNAT 1.10, both
+Temurin builds from Adoptium. Java options need to be configured in the
+`JAVA_OPTS` or `CATALINA_OPTS` variables when the Java process is started.
+
+XNAT 1.10.2 and later decode compressed DICOM (such as JPEG 2000) with the
+OpenCV native library `libopencv_java` 5.0.0-dcm. It is installed in
+`/usr/java/packages/lib`, on Java's default library path.
 
 ## nginx
 
