@@ -123,6 +123,36 @@
   when: "'status is auto' in java_alternatives_java.stdout"
   changed_when: true
 
+# When the jre group already exists, from an earlier Java version, alternatives
+# can't change it while that link is missing: it fails with "failed to read link
+# /usr/lib/jvm/jre". Put both links of the group back first.
+- name: Check for the jre alternatives group and its link
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /var/lib/alternatives/jre
+    - /usr/lib/jvm/jre
+  register: java_jre_group
+
+- name: Restore the links of the jre alternatives group
+  ansible.builtin.file:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    state: link
+    force: true
+  loop:
+    - src: >-
+        {{ java_package_info.stat.lnk_source }}{{ '/jre' if java_jre.stat.exists
+        else '' }}
+      dest: /etc/alternatives/jre
+    - src: /etc/alternatives/jre
+      dest: /usr/lib/jvm/jre
+  loop_control:
+    label: "{{ item.dest }}"
+  when:
+    - java_jre_group.results[0].stat.exists
+    - not java_jre_group.results[1].stat.exists
+
 - name: >-
     Set the default JRE directory (Java 8-style layout) - {{
     java_package_info.stat.lnk_source }}

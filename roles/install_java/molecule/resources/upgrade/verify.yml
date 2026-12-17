@@ -1,0 +1,19 @@
+---
+- name: Verify the Java upgrade
+  hosts: all
+  tasks:
+    - name: Get the version of the default Java and the default JRE directory
+      ansible.builtin.command: "{{ item }} -version"
+      loop:
+        - java
+        - /usr/lib/jvm/jre/bin/java
+      register: java_versions
+      changed_when: false
+
+    - name: Check both are Java 21
+      ansible.builtin.assert:
+        that: item.stderr is search('version "21\.')
+        fail_msg: "{{ item.item }}: {{ item.stderr }}"
+      loop: "{{ java_versions.results }}"
+      loop_control:
+        label: "{{ item.item }}"
