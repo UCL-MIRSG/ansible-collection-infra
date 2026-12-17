@@ -1,0 +1,48 @@
+---
+- name: Verify PostgreSQL
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read the PGDG repository file
+      ansible.builtin.slurp:
+        src: /etc/yum.repos.d/pgdg-redhat-all.repo
+      register: pgdg_repo
+
+    - name: Check only the PGDG repository for the installed version is enabled
+      vars:
+        # The role's default version, which verify can't read from the role
+        expected_version: >-
+          {{ postgresql_version | default(14 if
+          ansible_facts['distribution_major_version'] | int == 7 else 16) }}
+        enabled_versions: >-
+          {{ pgdg_repo.content | b64decode
+             | regex_findall('(?m)^\[(pgdg[0-9]+)\]\n(?:[^\[]*\n)*?enabled=1')
+             | unique }}
+      ansible.builtin.assert:
+        that: enabled_versions == ['pgdg' ~ expected_version]
+        fail_msg: "Enabled version repositories: {{ enabled_versions }}"
+
+    # On EL7 this failed while the PostgreSQL 12 and 13 repositories (410 Gone) were enabled
+    - name: Check the package manager can refresh its metadata
+      ansible.builtin.command:
+        argv:
+          - "{{ 'yum' if ansible_facts.distribution_major_version == '7' else
+            'dnf' }}"
+          - makecache
+      changed_when: false
+
+    - name: Check PostgreSQL answers
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - postgres
+          - --
+          - psql
+          - --no-align
+          - --tuples-only
+          - --command=SELECT 1
+      register: psql_check
+      changed_when: false
+      failed_when: psql_check.stdout != '1'

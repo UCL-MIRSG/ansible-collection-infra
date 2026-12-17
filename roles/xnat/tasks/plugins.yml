@@ -14,10 +14,15 @@
   with_items:
     - "{{ xnat_source.plugins_downloads_dir }}/"
 
+# Name each file, so get_url skips plugins already downloaded (given a
+# folder, it downloads every plugin again on every run). Plugin URLs include
+# the version, so a new version is a new file.
 - name: Download XNAT plugins
   ansible.builtin.get_url:
     url: "{{ item }}"
-    dest: "{{ xnat_source.plugins_downloads_dir }}"
+    dest:
+      "{{ xnat_source.plugins_downloads_dir }}/{{ item | urlsplit('path') |
+      basename }}"
     timeout: 30
     owner: "{{ xnat.owner }}"
     group: "{{ xnat.group }}"
