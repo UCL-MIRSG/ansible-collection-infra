@@ -3,7 +3,7 @@
 # previous release can be restored if the upgrade has to be rolled back:
 #   createdb -O <owner> <db> && pg_restore -d <db> <dump>
 # Commands run as the postgres user through runuser, which avoids become_user
-# needing ACLs for an unprivileged user.
+# needing ACLs for an unprivileged user. Its folder may not be on the PATH.
 
 - name: Ensure the directory for database dumps exists
   ansible.builtin.file:
@@ -17,7 +17,7 @@
 - name: Get the size of the XNAT database
   ansible.builtin.command:
     argv:
-      - runuser
+      - /usr/sbin/runuser
       - -u
       - postgres
       - --
@@ -64,7 +64,7 @@
 - name: Dump the XNAT database before the upgrade
   ansible.builtin.command:
     argv:
-      - runuser
+      - /usr/sbin/runuser
       - -u
       - postgres
       - --
@@ -78,7 +78,7 @@
 - name: Check the database dump
   ansible.builtin.command:
     argv:
-      - runuser
+      - /usr/sbin/runuser
       - -u
       - postgres
       - --

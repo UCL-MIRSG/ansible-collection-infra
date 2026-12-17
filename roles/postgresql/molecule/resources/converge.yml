@@ -3,5 +3,9 @@
   hosts: all
   become: true
   gather_facts: true
+  # Servers may not have sbin on the deploying user's PATH, so commands there
+  # need their full path
+  environment:
+    PATH: /usr/local/bin:/usr/bin:/bin
   roles:
     - role: mirsg.infrastructure.postgresql

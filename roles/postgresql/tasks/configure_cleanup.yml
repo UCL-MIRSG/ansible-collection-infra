@@ -28,11 +28,11 @@
 
 # Frees space before anything later in the deployment needs it, such as the
 # database dump before an XNAT upgrade. runuser avoids become_user needing ACLs
-# for an unprivileged user.
+# for an unprivileged user. Its folder may not be on the PATH.
 - name: Delete old backups and logs now
   ansible.builtin.command:
     argv:
-      - runuser
+      - /usr/sbin/runuser
       - -u
       - "{{ postgresql.owner }}"
       - --
