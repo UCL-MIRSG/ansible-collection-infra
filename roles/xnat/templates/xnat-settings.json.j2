@@ -111,7 +111,9 @@
   "featureRepositoryService": "org.nrg.xdat.security.services.impl.FeatureRepositoryServiceImpl",
   "siteHomeLayout": "/Index.vm",
   "siteLandingLayout": "/Index.vm",
-  "sitewidePetMr": "",
+{% if xnat_sitewide_petmr is defined and xnat_version is version('1.10', '<') %}
+  "sitewidePetMr": "{{ xnat_sitewide_petmr }}",
+{% endif %}
   "siteId": "{{ xnat_config.site_name }}",
   "uiAllowNewUserComments": true,
   "siteHome": "/screens/QuickSearch.vm",
