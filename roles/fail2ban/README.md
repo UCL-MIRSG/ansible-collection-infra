@@ -32,9 +32,8 @@ fail2ban, and fails if any jail isn't running.
 
 Set `fail2ban_jails` to the jails to enable. Each jail needs a `name`, and any
 other keys are written to the jail's section of the config. A jail uses the
-filter with the same name unless it sets `filter`. The default jails are for
-XNAT behind the `nginx` role, and read `nginx_app_error_log` and
-`nginx_app_access_log`, which must be set:
+filter with the same name unless it sets `filter`. There are none by default.
+For example, for a site behind the `nginx` role:
 
 ```yaml
 fail2ban_jails:
@@ -71,28 +70,58 @@ The role adds the filters in [files/filter.d](files/filter.d):
 ## Use with XNAT
 
 The `install_xnat` playbook leaves both the rate limit and bans off. Turn them
-on in your inventory, together or only the rate limit:
+on in your inventory, together or only the rate limit. For bans, also set
+`fail2ban_jails`, as no one is banned without it, and `fail2ban_ignoreip`. For
+example, in `group_vars/xnat.yml`:
 
 ```yaml
 nginx_rate_limit_enabled: true
 fail2ban_enabled: true
+
+fail2ban_jails:
+  # Clients that keep hitting the nginx rate limit. Each rejected request is
+  # logged, so allow a person a few rounds of retries
+  - name: nginx-limit-req
+    logpath: "{{ nginx_app_error_log }}"
+    port: http,https
+    maxretry: 20
+  # Wrong passwords for the REST API. Scripts may retry, so allow more attempts
+  - name: nginx-proxy-basic-auth
+    logpath: "{{ nginx_app_access_log }}"
+    port: http,https
+    maxretry: 10
+  # Scanners looking for e.g. /wp-login.php or /phpmyadmin
+  - name: nginx-botsearch
+    logpath: "{{ nginx_app_access_log }}"
+    port: http,https
+
+# Never ban clients nginx doesn't rate limit, Container Service hosts (by their
+# ansible_ip), or containers on a local Docker bridge. Containers log in to XNAT
+# with tokens that can expire while a job retries
+fail2ban_ignoreip: >-
+  {{ nginx_rate_limit_allowlist | default((firewalld_internal_zone_sources |
+  default([])) + (firewalld_work_zone_sources | default([]))) +
+  (groups['container_service_host'] | default([]) | map('extract', hostvars) |
+  map(attribute='ansible_ip', default=None) | select | list) + ['172.17.0.0/16']
+  }}
 ```
+
+The playbook sets `nginx_app_error_log` and `nginx_app_access_log`.
 
 ## Role Variables
 
-| Name                          | Description                                                                                                                                                                                                           |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fail2ban_enabled`            | Whether the `install_xnat` playbook runs this role. It has no effect when you list the role in your own playbook. Defaults to `false`                                                                                 |
-| `fail2ban_jails`              | Jails to enable. Defaults to the XNAT jails in [Jails](#jails)                                                                                                                                                        |
-| `fail2ban_ignoreip`           | Addresses or CIDR ranges that are never banned, in addition to localhost. Defaults to the addresses the `nginx` role doesn't rate limit, the hosts in the `container_service_host` group, and local Docker containers |
-| `fail2ban_web_ports`          | The ports the default jails ban. Defaults to the ports nginx listens on, or `http,https`                                                                                                                              |
-| `fail2ban_bantime`            | How long to ban an address for. Defaults to `10m`                                                                                                                                                                     |
-| `fail2ban_findtime`           | The window in which `maxretry` matches cause a ban. Defaults to `10m`                                                                                                                                                 |
-| `fail2ban_maxretry`           | How many matches within `findtime` cause a ban. Jails can set their own. Defaults to `5`                                                                                                                              |
-| `fail2ban_bantime_increment`  | Whether to double the ban each time an address is banned again. Defaults to `true`                                                                                                                                    |
-| `fail2ban_bantime_maxtime`    | The longest ban. Bans are remembered for this long, so repeat offenders' bans keep increasing. Defaults to `1d`                                                                                                       |
-| `fail2ban_banaction`          | The action used to ban addresses on a jail's `port`. Defaults to `nftables-multiport` on EL8 and later, and `firewallcmd-ipset[actiontype=<multiport>, ipsettype=ipset]` on CentOS 7                                  |
-| `fail2ban_banaction_allports` | The action for jails that ban every port, with `banaction: "%(banaction_allports)s"`. Defaults to `nftables-allports` on EL8 and later, and `firewallcmd-ipset[actiontype=<allports>, ipsettype=ipset]` on CentOS 7   |
+| Name                          | Description                                                                                                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fail2ban_enabled`            | Whether the `install_xnat` playbook runs this role. It has no effect when you list the role in your own playbook. Defaults to `false`                                                                               |
+| `fail2ban_jails`              | Jails to enable, see [Jails](#jails). Defaults to `[]`                                                                                                                                                              |
+| `fail2ban_ignoreip`           | Addresses or CIDR ranges that are never banned, in addition to localhost. Defaults to `[]`                                                                                                                          |
+| `fail2ban_bantime`            | How long to ban an address for. Defaults to `10m`                                                                                                                                                                   |
+| `fail2ban_findtime`           | The window in which `maxretry` matches cause a ban. Defaults to `10m`                                                                                                                                               |
+| `fail2ban_maxretry`           | How many matches within `findtime` cause a ban. Jails can set their own. Defaults to `5`                                                                                                                            |
+| `fail2ban_bantime_increment`  | Whether to double the ban each time an address is banned again. Defaults to `true`                                                                                                                                  |
+| `fail2ban_bantime_maxtime`    | The longest ban. Bans are remembered for this long, so repeat offenders' bans keep increasing. Defaults to `1d`                                                                                                     |
+| `fail2ban_banaction`          | The action used to ban addresses on a jail's `port`. Defaults to `nftables-multiport` on EL8 and later, and `firewallcmd-ipset[actiontype=<multiport>, ipsettype=ipset]` on CentOS 7                                |
+| `fail2ban_banaction_allports` | The action for jails that ban every port, with `banaction: "%(banaction_allports)s"`. Defaults to `nftables-allports` on EL8 and later, and `firewallcmd-ipset[actiontype=<allports>, ipsettype=ipset]` on CentOS 7 |
 
 ## Useful commands
 

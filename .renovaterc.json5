@@ -91,6 +91,13 @@
       matchPackageNames: ["nginx"],
       minimumReleaseAge: "3 days",
     },
+    {
+      description: "Wait for Adoptium's yum repository to have a new Java build: the install_java role fails if the repository has no build at or above the minimum. No automerge: raising the minimum upgrades Java and restarts Tomcat on the next deploy",
+      matchDatasources: ["github-releases"],
+      matchPackageNames: ["adoptium/temurin21-binaries"],
+      minimumReleaseAge: "3 days",
+      automerge: false,
+    },
   ],
   customManagers: [
     {
@@ -112,6 +119,18 @@
       depNameTemplate: "prometheus/node_exporter",
       datasourceTemplate: "github-releases",
       extractVersionTemplate: "^v(?<version>.*)$",
+    },
+    {
+      customType: "regex",
+      // Releases are tagged e.g. jdk-21.0.13.1+2. Versions can have four parts,
+      // so they aren't semver.
+      description: "Update the minimum Java 21 build in roles/install_java/defaults/main.yml",
+      managerFilePatterns: ["/roles/install_java/defaults/main.yml$/"],
+      matchStrings: ['"21":\\s?(?<currentValue>[\\d.]+)\\n'],
+      depNameTemplate: "adoptium/temurin21-binaries",
+      datasourceTemplate: "github-releases",
+      extractVersionTemplate: "^jdk-(?<version>[\\d.]+)\\+\\d+$",
+      versioningTemplate: "loose",
     },
     {
       customType: "regex",

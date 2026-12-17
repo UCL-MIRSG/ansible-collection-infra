@@ -1,0 +1,2 @@
+---
+tomcat_disable_base64_intrinsics: true

@@ -18,6 +18,10 @@
       ansible.builtin.rpm_key:
         key: https://packages.adoptium.net/artifactory/api/gpg/key/public
         state: present
+      register: java_repo_key
+      until: java_repo_key is succeeded
+      retries: 4
+      delay: 15
 
     - name: Add the Eclipse Temurin (Adoptium) yum repository
       ansible.builtin.yum_repository:
@@ -35,3 +39,7 @@
       ansible.builtin.package:
         name: temurin-21-jdk-{{ java_old_version }}
         state: present
+      register: java_old_install
+      until: java_old_install is succeeded
+      retries: 4
+      delay: 15

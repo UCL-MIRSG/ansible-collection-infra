@@ -10,41 +10,10 @@ fail2ban_enabled: false
 #     maxretry: 10
 # The jail uses the filter with the same name unless it sets filter. Filters
 # in files/filter.d are installed alongside the ones fail2ban provides.
-# The defaults are for XNAT behind the nginx role, and need nginx_app_error_log
-# and nginx_app_access_log.
-fail2ban_jails:
-  # Clients that keep hitting the nginx rate limit. Each rejected request is
-  # logged, so allow a person a few rounds of retries
-  - name: nginx-limit-req
-    logpath: "{{ nginx_app_error_log }}"
-    port: "{{ fail2ban_web_ports }}"
-    maxretry: 20
-  # Wrong passwords for the REST API. Scripts may retry, so allow more attempts
-  - name: nginx-proxy-basic-auth
-    logpath: "{{ nginx_app_access_log }}"
-    port: "{{ fail2ban_web_ports }}"
-    maxretry: 10
-  # Scanners looking for e.g. /wp-login.php or /phpmyadmin
-  - name: nginx-botsearch
-    logpath: "{{ nginx_app_access_log }}"
-    port: "{{ fail2ban_web_ports }}"
+fail2ban_jails: []
 
-# The ports the default jails ban. Only the web ports, so e.g. SSH from a shared
-# network still works
-fail2ban_web_ports: >-
-  {{ nginx_http_port | default('http') }},{{ nginx_https_port | default('https')
-  }}
-
-# Addresses or CIDR ranges that are never banned, in addition to localhost.
-# Defaults to clients nginx doesn't rate limit, Container Service hosts (by their
-# ansible_ip), and containers on a local Docker bridge. Containers log in to XNAT
-# with tokens that can expire while a job retries
-fail2ban_ignoreip: >-
-  {{ nginx_rate_limit_allowlist | default((firewalld_internal_zone_sources |
-  default([])) + (firewalld_work_zone_sources | default([]))) +
-  (groups['container_service_host'] | default([]) | map('extract', hostvars) |
-  map(attribute='ansible_ip', default=None) | select | list) + ['172.17.0.0/16']
-  }}
+# Addresses or CIDR ranges that are never banned, in addition to localhost
+fail2ban_ignoreip: []
 
 # Ban for bantime after maxretry matches within findtime. Bans are short, as many
 # users may share an address
