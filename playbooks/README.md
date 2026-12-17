@@ -124,8 +124,9 @@ Where each variable is set:
 - `xnat_version` and `xnat_pipeline_version`
   [default](../roles/xnat/defaults/main.yml) to `1.9.3.10` and `1.9.0` (the XNAT
   1.9.x profile)
-- `java_major_version`
-  [has no default](../roles/install_java/defaults/main.yml).
+- `java_major_version` [has no default](../roles/install_java/defaults/main.yml)
+  in the `install_java` role. For XNAT hosts, `install_xnat.yml` sets it from
+  `xnat_version` (21 for XNAT 1.10, 8 before) unless your inventory sets it.
 - `tomcat_version` is pinned to a 9.0.x release in the
   [playbook group vars](./group_vars/xnat.yml).
 - `postgresql_version` defaults to `14` in the
@@ -133,6 +134,21 @@ Where each variable is set:
 
 The `xnat_version`, `xnat_pipeline_version`, `java_major_version` can be
 overridden in your inventory `group_vars` for the `xnat` group.
+
+Other defaults follow `xnat_version` too, so an inventory only needs to set
+`xnat_version` to move between 1.9 and 1.10:
+
+| Variable                       | XNAT 1.9                                                    | XNAT 1.10                                                       |
+| ------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------------- |
+| `java_major_version`           | 8                                                           | 21                                                              |
+| `xnat_plugin_urls`             | `xnat_plugin_urls_1_9` (OHIF 3.7.x, pipeline engine plugin) | `xnat_plugin_urls_1_10` (OHIF 3.8.x, no pipeline engine plugin) |
+| `xnat_pipeline_engine_enabled` | true                                                        | false                                                           |
+| `xnat_automation_enabled`      | true                                                        | false                                                           |
+
+Server-specific plugins (`xnat_server_specific_plugin_urls`, such as Container
+Service and batch-launch) are not defaults: set versions that suit the XNAT
+release in your inventory. Container Service 3.9.0 needs XNAT 1.10.1 or later;
+batch-launch 0.9.0 is the release for XNAT 1.10.
 
 `postgresql_version` can be overridden in your inventory `group_vars` for any
 group that contains both the web server and the database hosts.
