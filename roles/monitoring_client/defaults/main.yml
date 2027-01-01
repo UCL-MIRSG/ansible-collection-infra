@@ -1,5 +1,5 @@
 ---
-monitoring_client_node_exporter_version: 1.12.1
+monitoring_client_node_exporter_version: 1.13.1
 
 monitoring_client_node_exporter_binary:
   https://github.com/prometheus/node_exporter/releases/download/v{{

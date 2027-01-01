@@ -9,7 +9,7 @@ nginx_install_method:
 # Pinned by tag and digest so version changes are visible in review. The
 # package version is taken from the image tag, so both install methods run the
 # same nginx.
-nginx_container_image: nginx:1.31.9@sha256:84f7876d21d154885f99554d7ae325d8c2213f9169726ea7ab60642f2573a787
+nginx_container_image: nginx:1.31.11@sha256:b7045cf4e8f06ed868be035be6769cf74868104a44c0f137edb65385c9ebbae1
 nginx_version:
   "{{ nginx_container_image | regex_search(':([0-9.]+)(@|$)', '\\1') | first }}"
 

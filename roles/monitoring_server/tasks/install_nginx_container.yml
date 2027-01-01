@@ -73,7 +73,7 @@
     name: nginx
     hostname: nginx
     # Pinned by tag and digest so version changes are visible in review.
-    image: nginx:1.31.9@sha256:84f7876d21d154885f99554d7ae325d8c2213f9169726ea7ab60642f2573a787
+    image: nginx:1.31.11@sha256:b7045cf4e8f06ed868be035be6769cf74868104a44c0f137edb65385c9ebbae1
     state: started
     networks:
       - name: monitor-net
